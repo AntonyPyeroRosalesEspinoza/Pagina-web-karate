@@ -1,9 +1,17 @@
-// Configuración para publicar en Cloudflare (Workers con archivos estáticos).
-// Publica la carpeta raíz tal cual; no hay paso de compilación.
+// Configuración para publicar en Cloudflare (Workers con archivos estáticos + panel /admin).
+// La página se publica tal cual (sin compilar). El Worker solo atiende /api/* y /subidas/*.
 {
   "name": "pagina-web-karate",
+  "main": "worker/index.js",
   "compatibility_date": "2025-06-01",
   "assets": {
-    "directory": "./"
-  }
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/subidas/*"]
+  },
+  // Bucket R2 donde se guardan el contenido editado y las imágenes subidas.
+  // Hay que crearlo una vez: ver ADMIN-SETUP.md
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "karate-media" }
+  ]
 }

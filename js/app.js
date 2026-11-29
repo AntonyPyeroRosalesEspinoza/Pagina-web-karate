@@ -32,8 +32,8 @@ const f=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const prox=D.torneos.filter(t=>f(t.fecha)>=hoy).sort((a,b)=>f(a.fecha)-f(b.fecha));
 $("#listaTorneos").innerHTML=prox.length?prox.map(t=>{const d=f(t.fecha);return `
   <article class="t rv"><div class="date"><b>${d.getDate()}</b><span>${MESES[d.getMonth()]} ${d.getFullYear()}</span></div>
-  <div><h3>${esc(t.nombre)}</h3><p>📍 ${esc(t.lugar)}</p><span class="tag">${esc(t.categoria)}</span>
-  <p style="margin-top:.4rem">${esc(t.detalle)}</p></div></article>`}).join(""):
+  <div><h3>${esc(t.nombre)}</h3><p>📍 ${esc(t.lugar)}</p>${t.categoria?`<span class="tag">${esc(t.categoria)}</span>`:""}
+  ${t.detalle?`<p style="margin-top:.4rem">${esc(t.detalle)}</p>`:""}${t.img?`<img class="t-img" loading="lazy" src="${esc(t.img)}" alt="${esc(t.nombre)}">`:""}</div></article>`}).join(""):
   `<div class="empty">Pronto publicaremos los próximos torneos. ¡Síguenos en redes!</div>`;
 const pas=[...D.resultados,...D.torneos.filter(t=>f(t.fecha)<hoy).map(t=>({fecha:t.fecha,nombre:t.nombre,resultado:"Finalizado"}))].sort((a,b)=>f(b.fecha)-f(a.fecha));
 $("#listaResultados").innerHTML=pas.length?pas.map(r=>`<div class="r"><span>${esc(r.nombre)} · ${f(r.fecha).toLocaleDateString("es-PE")}</span><b>${esc(r.resultado)}</b></div>`).join(""):`<div class="empty">Aún no hay resultados.</div>`;

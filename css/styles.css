@@ -224,3 +224,6 @@ footer .foot-link{display:inline-block;margin-top:.5rem;color:#5f5c55;font-size:
   .plan-main,.plan-side{padding:1.5rem}
 }
 @media(max-width:360px){.products{grid-template-columns:1fr}}
+
+/* imagen opcional de un torneo (se sube desde /admin) */
+.t-img{display:block;width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-top:.7rem;border:1px solid var(--line)}

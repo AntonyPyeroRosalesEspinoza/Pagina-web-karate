@@ -1,5 +1,7 @@
 # Cómo cambiar precios, horarios y productos
 
+> 💡 **Textos, torneos, tienda y fotos** también se pueden editar desde el panel `/admin` (con contraseña, sin GitHub). Mira `ADMIN-SETUP.md`. Lo de abajo sigue sirviendo para teléfono, WhatsApp, Yape, horarios y días de clase.
+
 Todo lo que se ve en la página está en **un solo archivo: `js/datos.js`**. No hace falta saber programar.
 
 ## Desde el celular o la PC (en GitHub)

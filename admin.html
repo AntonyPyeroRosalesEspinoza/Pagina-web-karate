@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Editar mi página</title>
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<!-- Entrar -->
+<main class="login" id="login" hidden>
+  <form id="loginForm">
+    <h1>Editar mi página</h1>
+    <p>Escribe tu contraseña para entrar.</p>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Contraseña" required>
+    <button class="btn" type="submit">Entrar</button>
+    <p class="err" id="loginErr" role="alert"></p>
+  </form>
+</main>
+
+<!-- Panel -->
+<div id="app" hidden>
+  <header class="bar">
+    <div class="bar-l"><b>Editar mi página</b><span id="estado" role="status"></span></div>
+    <div class="bar-r">
+      <a class="btn btn-sec" href="index.html" target="_blank" rel="noopener">Ver la página ↗</a>
+      <button class="btn" id="guardar" type="button">Guardar cambios</button>
+      <details class="mas">
+        <summary class="btn btn-sec" aria-label="Más opciones">⋯</summary>
+        <div class="mas-menu">
+          <button type="button" id="anterior">Volver a la versión anterior</button>
+          <button type="button" id="original">Borrar mis cambios (dejar la página como la entregó el diseñador)</button>
+          <button type="button" id="salir">Cerrar sesión</button>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-t="textos" class="on">Textos</button>
+    <button data-t="torneos">Torneos</button>
+    <button data-t="tienda">Tienda</button>
+    <button data-t="galeria">Galería</button>
+  </nav>
+
+  <main class="wrap" id="vista"></main>
+</div>
+
+<script src="/api/contenido.js"></script>
+<script src="js/datos.js"></script>
+<script src="js/mezcla.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
