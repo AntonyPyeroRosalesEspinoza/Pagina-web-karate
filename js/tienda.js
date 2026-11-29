@@ -1,6 +1,6 @@
 /* Página de tienda: productos y carrito con pedido por WhatsApp */
 (function(){
-const {D,$,esc,sol,wa,store,toast,reveal}=KT;
+const {D,$,esc,sol,wa,msj,store,toast,reveal}=KT;
 document.title=`Tienda – ${D.club.nombre}`;
 // ---------- tienda ----------
 const ICON={
@@ -75,7 +75,7 @@ $("#cartClear").onclick=()=>{cart=[];saveCart();openD(false)};
 $("#cartSend").onclick=()=>{
   const lineas=cart.map(x=>`• ${x.cant} x ${x.nombre}${desc(x)?" ("+desc(x)+")":""} — ${sol(x.cant*x.precio)}`).join("\n");
   const tot=cart.reduce((a,x)=>a+x.cant*x.precio,0);
-  window.open(wa(`Hola ${D.club.nombre} 👋, quiero hacer este pedido:\n\n${lineas}\n\n*Total: ${sol(tot)}*\n\n¿Tienen stock? Gracias.`),"_blank","noopener");
+  window.open(wa(`${msj("pedido")}\n\n${lineas}\n\n*Total: ${sol(tot)}*\n\n${msj("pedidoCierre")}`),"_blank","noopener");
 };
 
 document.addEventListener("keydown",e=>{if(e.key==="Escape")openD(false)});

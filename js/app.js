@@ -1,6 +1,6 @@
 /* Página de inicio: matrícula, torneos, galería y contacto */
 (function(){
-const {D,$,esc,sol,wa,reveal}=KT;
+const {D,$,esc,sol,wa,msj,reveal}=KT;
 const MESES=["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
 const C=D.clases, diasCorto=C.dias.map(d=>d.slice(0,3)).join(" · ");
 const diasLargo=C.dias.length>1?C.dias.slice(0,-1).join(", ")+" y "+C.dias.at(-1):C.dias[0];
@@ -20,7 +20,7 @@ $("#notaClases").textContent=C.nota;
 $("#payYape").textContent=`📱 Yape / Plin: ${D.contacto.yape}`;
 $("#fichaGrupo").innerHTML=C.horarios.map(h=>`<option>${esc(h.grupo)} (${esc(h.edad)})</option>`).join("");
 $("#ficha").addEventListener("submit",e=>{e.preventDefault();const f=new FormData(e.target),g=k=>String(f.get(k)||"").trim();
-  const msg=[`Hola ${D.club.nombre} 👋, quiero matricular a:`,"",
+  const msg=[msj("matricula"),"",
     `• Alumno: ${g("alumno")}`,`• Edad: ${g("edad")} años`,g("apoderado")?`• Apoderado: ${g("apoderado")}`:null,
     `• Celular: ${g("celular")}`,`• Grupo: ${g("grupo")}`,`• Experiencia: ${g("exp")}`,g("comentario")?`• Comentario: ${g("comentario")}`:null,
     "",`Clases ${diasCorto} · ${sol(C.precio)} al mes.`].filter(x=>x!==null).join("\n");

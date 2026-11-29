@@ -17,5 +17,11 @@ if(C.tienda){
   poner(D.tienda,C.tienda,["nota"]);
   if(Array.isArray(C.tienda.productos))D.tienda.productos=C.tienda.productos;
 }
+if(C.contacto){
+  poner(D.contacto,C.contacto,["whatsapp","telefono","yape","direccion"]);
+  const m=C.contacto.mapa;
+  if(m&&Number.isFinite(m.lat)&&Number.isFinite(m.lon))D.contacto.mapa={lat:m.lat,lon:m.lon};
+}
+if(C.mensajes){D.mensajes=D.mensajes||{};poner(D.mensajes,C.mensajes,["general","matricula","pedido","pedidoCierre"])}
 ["torneos","resultados","galeria"].forEach(k=>{if(Array.isArray(C[k]))D[k]=C[k]});
 })();

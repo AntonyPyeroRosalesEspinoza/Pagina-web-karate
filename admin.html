@@ -11,14 +11,39 @@
 </head>
 <body>
 
-<!-- Entrar -->
-<main class="login" id="login" hidden>
-  <form id="loginForm">
+<!-- Pantallas de acceso -->
+<main class="login" id="acceso" hidden>
+  <!-- entrar -->
+  <form id="fEntrar" data-p="entrar">
     <h1>Editar mi página</h1>
-    <p>Escribe tu contraseña para entrar.</p>
-    <input id="pw" type="password" autocomplete="current-password" placeholder="Contraseña" required>
+    <p>Entra con tu correo y tu contraseña.</p>
+    <label class="f">Correo<input id="email" type="email" autocomplete="username" required></label>
+    <label class="f">Contraseña<input id="pw" type="password" autocomplete="current-password" required></label>
     <button class="btn" type="submit">Entrar</button>
-    <p class="err" id="loginErr" role="alert"></p>
+    <button class="link" type="button" data-ir="olvide">¿Olvidaste tu contraseña?</button>
+    <p class="err" role="alert"></p>
+  </form>
+
+  <!-- pedir enlace -->
+  <form id="fOlvide" data-p="olvide" hidden>
+    <h1>Recuperar contraseña</h1>
+    <p>Escribe tu correo. Te enviaremos un enlace para crear una contraseña nueva.</p>
+    <label class="f">Correo<input id="emailRec" type="email" autocomplete="username" required></label>
+    <button class="btn" type="submit">Enviar enlace</button>
+    <button class="link" type="button" data-ir="entrar">← Volver</button>
+    <p class="err" role="alert"></p>
+  </form>
+
+  <!-- nueva contraseña (desde el enlace del correo) o cambio obligatorio -->
+  <form id="fNueva" data-p="nueva" hidden>
+    <h1 id="nuevaTit">Crea tu contraseña</h1>
+    <p id="nuevaTxt"></p>
+    <label class="f" id="lblActual">Contraseña actual (la que te dieron)<input id="pwActual" type="password" autocomplete="current-password"></label>
+    <label class="f">Nueva contraseña<input id="pwNueva" type="password" autocomplete="new-password" minlength="10" required></label>
+    <label class="f">Repite la nueva contraseña<input id="pwNueva2" type="password" autocomplete="new-password" minlength="10" required></label>
+    <p class="hint">Mínimo 10 caracteres. Una frase fácil de recordar es buena idea, por ejemplo: <i>mi dojo de Tarma 2027</i>.</p>
+    <button class="btn" type="submit">Guardar contraseña</button>
+    <p class="err" role="alert"></p>
   </form>
 </main>
 
@@ -27,6 +52,7 @@
   <header class="bar">
     <div class="bar-l"><b>Editar mi página</b><span id="estado" role="status"></span></div>
     <div class="bar-r">
+      <span class="quien" id="quien"></span>
       <a class="btn btn-sec" href="index.html" target="_blank" rel="noopener">Ver la página ↗</a>
       <button class="btn" id="guardar" type="button">Guardar cambios</button>
       <details class="mas">
@@ -42,9 +68,11 @@
 
   <nav class="tabs" id="tabs">
     <button data-t="textos" class="on">Textos</button>
+    <button data-t="contacto">WhatsApp y ubicación</button>
     <button data-t="torneos">Torneos</button>
     <button data-t="tienda">Tienda</button>
     <button data-t="galeria">Galería</button>
+    <button data-t="seguridad">Seguridad</button>
   </nav>
 
   <main class="wrap" id="vista"></main>

@@ -23,6 +23,15 @@ const DATOS = {
     mapa: { lat: -11.4189, lon: -75.6903 } // coordenadas del local
   },
 
+  /* ---------- MENSAJES DE WHATSAPP ----------
+     {club} se reemplaza por el nombre de la academia. */
+  mensajes: {
+    general: "Hola, quiero información sobre la academia de karate.",
+    matricula: "Hola {club} 👋, quiero matricular a:",
+    pedido: "Hola {club} 👋, quiero hacer este pedido:",
+    pedidoCierre: "¿Tienen stock? Gracias."
+  },
+
   /* ---------- CLASES ---------- */
   clases: {
     precio: 80,                            // mensualidad en soles
