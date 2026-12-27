@@ -24,17 +24,19 @@ export async function subirACloudinary(blob, nombreArchivo, subcarpeta, env) {
 
   const carpetaSegura = String(subcarpeta || "general").replace(/[^a-z0-9_-]/gi, "").slice(0, 30) || "general";
   const folder = `karate-tarma/${carpetaSegura}`;
+  const publicId = `${folder}/${Date.now().toString(36)}_${crypto.randomUUID().slice(0, 8)}`;
   const timestamp = Math.floor(Date.now() / 1000);
 
-  // Parámetros ordenados alfabéticamente para la firma de Cloudinary
-  const cadenaFirma = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
+  // Parámetros ordenados alfabéticamente para la firma de Cloudinary (compatible con Dynamic folders)
+  const cadenaFirma = `asset_folder=${folder}&public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
   const signature = await sha1Hex(cadenaFirma);
 
   const form = new FormData();
   form.append("file", blob, nombreArchivo || "imagen.webp");
   form.append("api_key", apiKey);
   form.append("timestamp", String(timestamp));
-  form.append("folder", folder);
+  form.append("asset_folder", folder);
+  form.append("public_id", publicId);
   form.append("signature", signature);
 
   const resp = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloud)}/image/upload`, {
