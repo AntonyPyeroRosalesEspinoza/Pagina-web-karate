@@ -98,6 +98,9 @@ body.pn-locked .pn-switch,body.pn-locked .pn-nav-act{visibility:hidden;pointer-e
 .sec-badge-web{background:rgba(212,175,55,.16);color:var(--gold2);border:1px solid rgba(212,175,55,.35)}
 .big-logo{width:64px;height:64px;font-size:2rem}
 .lock-box input{width:100%;text-align:center;font-size:1.05rem;padding:.78rem;border-radius:14px;border:1px solid #33333d;background:#0f0f13;color:#fff}
+.pass-wrap{position:relative;width:100%}
+.pass-wrap input{padding-right:2.8rem}
+.pass-eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#b9b5ab;font-size:1.1rem;cursor:pointer;padding:.3rem}
 .lock-box small{color:#f87171;min-height:1.2em}
 
 /* Apartado 2: Dashboard del editor privado */

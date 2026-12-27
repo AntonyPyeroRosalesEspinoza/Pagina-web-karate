@@ -41,7 +41,10 @@
     <h1>Panel de Karate</h1>
     <p>Ingrese su usuario y contraseña Sensei</p>
     <input id="authUser" name="usuario" type="text" autocomplete="username" maxlength="40" placeholder="Usuario" required>
-    <input id="authPass" name="password" type="password" autocomplete="current-password" maxlength="72" placeholder="Contraseña" required>
+    <div class="pass-wrap">
+      <input id="authPass" name="password" type="password" autocomplete="current-password" maxlength="72" placeholder="Contraseña" required>
+      <button type="button" class="pass-eye" id="authEye" aria-label="Mostrar u ocultar contraseña" title="Mostrar u ocultar contraseña">👁️</button>
+    </div>
     <button class="btn btn-block" id="authBtn" type="submit">Entrar al panel</button>
     <small id="authErr"></small>
   </form>

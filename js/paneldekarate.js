@@ -824,6 +824,15 @@
   }
   $("#btnLogout").onclick = cerrarSesionTotal;
   $("#webLogoutBtn").onclick = cerrarSesionTotal;
+  const eyeBtn = $("#authEye");
+  if (eyeBtn) {
+    eyeBtn.onclick = () => {
+      const inp = $("#authPass");
+      const mostrar = inp.type === "password";
+      inp.type = mostrar ? "text" : "password";
+      eyeBtn.textContent = mostrar ? "🙈" : "👁️";
+    };
+  }
 
   // Inicio
   $("#clubName").textContent = D.club.nombre;

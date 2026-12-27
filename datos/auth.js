@@ -140,12 +140,12 @@ export function esHostLocal(request) {
     4) Cuentas de prueba solo en localhost si no hay Secrets configurados */
 export async function verificarCredenciales(usuarioIngresado, passwordIngresada, env, request) {
   const userNorm = String(usuarioIngresado || "").trim().toLowerCase();
-  const pass = String(passwordIngresada || "");
+  const pass = String(passwordIngresada || "").trim();
   if (!userNorm || !pass) return { ok: false, motivo: "Completa usuario y contraseña." };
 
   // 1) Cuenta del Técnico (Cloudflare Secrets: TECH_USER + TECH_PASS / TECH_PASS_HASH)
   const techUser = String(env.TECH_USER || "").trim();
-  const techPass = String(env.TECH_PASS || "");
+  const techPass = String(env.TECH_PASS || "").trim();
   const techHash = String(env.TECH_PASS_HASH || "").trim();
   const hayTech = Boolean(techUser && (techPass || techHash));
 
@@ -182,7 +182,7 @@ export async function verificarCredenciales(usuarioIngresado, passwordIngresada,
 
   // 3) Cuenta inicial del Sensei desde Cloudflare Secrets (ADMIN_USER + ADMIN_PASS / ADMIN_PASS_HASH)
   const adminUser = String(env.ADMIN_USER || "").trim();
-  const adminPass = String(env.ADMIN_PASS || "");
+  const adminPass = String(env.ADMIN_PASS || "").trim();
   const adminHash = String(env.ADMIN_PASS_HASH || "").trim();
   const hayAdmin = Boolean(adminUser && (adminPass || adminHash));
 
