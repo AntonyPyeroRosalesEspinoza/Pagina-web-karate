@@ -1,8 +1,15 @@
-# Archivos que NO se publican en Cloudflare
+# Archivos que NO se publican como estáticos en Cloudflare
 .git
 .gitignore
 .assetsignore
+.dev.vars
+.wrangler
+node_modules
+package.json
+package-lock.json
 wrangler.jsonc
+datos
+datos/**
 README.md
 COMO-EDITAR.md
 alumnos-karate-*

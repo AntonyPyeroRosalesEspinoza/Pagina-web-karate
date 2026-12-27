@@ -1,0 +1,14 @@
+{
+  "name": "pagina-web-karate",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 execute karate-tarma-db --local --file=datos/schema.sql",
+    "db:remote": "wrangler d1 execute karate-tarma-db --remote --file=datos/schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "4.70.0"
+  }
+}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
   <title>Tienda – Karate Tarma</title>
   <meta name="description" content="Karateguis del 000 al 6, guantines, cinturones de grado y protectores. Pide por WhatsApp en Tarma.">
@@ -13,8 +13,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/editor.css">
 </head>
-<body>
+<body data-page="tienda">
 
 <header class="nav">
   <a class="brand" href="index.html"><span class="logo">空</span><span class="club-name">Karate Tarma</span></a>
@@ -29,30 +30,67 @@
 </header>
 
 <main>
-  <section class="shop-hero">
+  <section class="shop-hero" id="shopHero">
     <span class="door-k" aria-hidden="true">道具</span>
     <div class="wrap">
       <p class="eyebrow">Tienda oficial</p>
-      <h1>Equípate<br><span class="gold">para ganar</span></h1>
-      <p>Karateguis del 000 al 6, guantines, cinturones de grado y protectores. Elige talla y color, arma tu pedido y envíalo por WhatsApp.</p>
-      <div class="cta"><a class="btn" href="#productos">Ver productos</a><a class="btn btn-ghost" href="index.html#matricula">Ir a matrícula</a></div>
+      <h1 id="shopTitulo">Equípate<br><span class="gold">para ganar</span></h1>
+      <p id="shopDesc">Karateguis del 000 al 6, guantines, cinturones de grado y protectores. Elige talla y color, arma tu pedido y envíalo por WhatsApp.</p>
+      <div class="cta">
+        <a class="btn" href="#productos">Ver productos</a>
+        <a class="btn btn-ghost" href="#recomendador">🎯 Recomendar mi talla</a>
+        <a class="btn btn-ghost" href="index.html#matricula">Ir a matrícula</a>
+      </div>
     </div>
   </section>
 
   <section class="sec">
     <div class="wrap">
-      <div class="filters" id="filtros"></div>
+      <div class="sec-head-ed" id="tiendaHead">
+        <div class="filters" id="filtros"></div>
+      </div>
       <div class="products" id="productos"></div>
-      <details class="sizes">
+
+      <!-- Sistema de recomendación de talla y equipamiento -->
+      <section class="rec-box" id="recomendador">
+        <div class="rec-head">
+          <div>
+            <p class="eyebrow">Sistema de recomendación</p>
+            <h3>🎯 ¿Qué talla y equipo te conviene?</h3>
+            <p class="rec-sub">Indica tu estatura y nivel para recomendarte la talla exacta de karategi y el equipo ideal.</p>
+          </div>
+          <div id="recHeadEd"></div>
+        </div>
+        <div class="rec-form">
+          <label>Estatura aprox. (cm)
+            <input type="number" id="recEstatura" min="80" max="210" step="1" placeholder="Ej. 145">
+          </label>
+          <label>Nivel de práctica
+            <select id="recNivel">
+              <option value="principiante">Principiante (recién inicio)</option>
+              <option value="intermedio">Intermedio (entrenamiento regular)</option>
+              <option value="competencia">Competencia / torneos</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-sm" id="recCalcular">Ver recomendación</button>
+        </div>
+        <div class="rec-out" id="recResultado" hidden></div>
+      </section>
+
+      <details class="sizes" id="guiaWrap">
         <summary>📏 Guía de tallas de karategi</summary>
         <div class="sizes-tbl"><table><thead><tr><th>Talla</th><th>Estatura</th><th>Edad aprox.</th></tr></thead><tbody id="guia"></tbody></table></div>
       </details>
-      <p class="note" id="notaTienda"></p>
+      <div class="note-wrap" id="notaTiendaWrap">
+        <p class="note" id="notaTienda"></p>
+      </div>
     </div>
   </section>
 </main>
 
-<footer><p id="foot"></p><a class="foot-link" href="panel.html">Panel del sensei</a></footer>
+<footer>
+  <p id="foot"></p>
+</footer>
 
 <button class="cart-btn" id="cartBtn" aria-label="Ver pedido" hidden>🛒 <span id="cartCount">0</span></button>
 <a class="wa" id="waFloat" target="_blank" rel="noopener" aria-label="WhatsApp">💬 <span>WhatsApp</span></a>
@@ -71,5 +109,6 @@
 <script src="js/datos.js"></script>
 <script src="js/comun.js"></script>
 <script src="js/tienda.js"></script>
+<script src="js/editor.js"></script>
 </body>
 </html>

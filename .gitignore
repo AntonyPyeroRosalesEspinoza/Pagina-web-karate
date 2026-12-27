@@ -1,2 +1,5 @@
 alumnos-karate-*.json
 alumnos-karate-*.csv
+.dev.vars
+.wrangler/
+node_modules/

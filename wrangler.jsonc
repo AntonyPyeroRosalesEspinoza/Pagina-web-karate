@@ -1,9 +1,21 @@
-// Configuración para publicar en Cloudflare (Workers con archivos estáticos).
-// Publica la carpeta raíz tal cual; no hay paso de compilación.
+// Configuración para publicar en Cloudflare (Workers + Assets + Base de datos D1).
+// El código del servidor y la BD viven en /datos para mantener separada la UI.
 {
   "name": "pagina-web-karate",
+  "main": "datos/worker.js",
   "compatibility_date": "2025-06-01",
   "assets": {
-    "directory": "./"
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/datos", "/datos/*"]
   }
+  // Cuando crees tu base de datos D1 en Cloudflare ("karate-tarma-db"),
+  // descomenta este bloque y pega tu database_id real:
+  // ,"d1_databases": [
+  //   {
+  //     "binding": "DB",
+  //     "database_name": "karate-tarma-db",
+  //     "database_id": "PEGA_AQUI_TU_DATABASE_ID"
+  //   }
+  // ]
 }

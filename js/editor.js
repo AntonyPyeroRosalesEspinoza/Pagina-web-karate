@@ -1,0 +1,1188 @@
+/* ============================================================
+   Modo Edición Interactivo (Inicio + Tienda)
+   - Solo se activa con la cuenta privada autenticada en /api/sesion.
+   - Optimiza automáticamente cada foto a WebP en el navegador antes
+     de subirla a Cloudinary (o modo temporal local).
+   - Guarda todo en Cloudflare D1 al presionar "Guardar y publicar".
+   ============================================================ */
+(function () {
+  const { D, $, esc, toast, rerender, onAfterRender, aplicarDatos, comprimirImagen, fmtBytes } = KT;
+  const PAGE = document.body.dataset.page || "inicio";
+  const DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+  const COLORES_LISTA = ["Rojo", "Azul", "Blanco", "Amarillo", "Naranja", "Verde", "Morado", "Marrón", "Negro"];
+  const ICONOS_TIENDA = [
+    ["gi", "Karategi (Uniforme)"],
+    ["belt", "Cinturón"],
+    ["glove", "Guantines"],
+    ["shin", "Espinilleras"],
+    ["chest", "Protector de pecho (Peto)"],
+    ["mouth", "Protector bucal"]
+  ];
+
+  const estado = {
+    activo: false,
+    autenticado: false,
+    usuario: null,
+    almacenamiento: "cloudinary",
+    d1Conectado: true,
+    sucio: false,
+    copiaOriginal: null,
+    pendientesBorrar: [], // publicIds reemplazados o eliminados -> se borran solo al Guardar
+    subidasSinGuardar: [] // publicIds subidos en esta sesión -> se borran si Descarta
+  };
+
+  const snap = () => JSON.parse(JSON.stringify(D));
+
+  function marcarSucio() {
+    estado.sucio = true;
+    actualizarBarra();
+    rerender();
+  }
+
+  function crearDialogo(titulo, cuerpoHtml, pieHtml) {
+    let dlg = $("#edModal");
+    if (!dlg) {
+      dlg = document.createElement("dialog");
+      dlg.id = "edModal";
+      dlg.className = "ed-dlg";
+      document.body.appendChild(dlg);
+    }
+    dlg.innerHTML = `<form method="dialog" id="edModalForm">
+      <div class="ed-dlg-head"><h3>${esc(titulo)}</h3><button type="button" class="ed-dlg-x" data-ed-close>×</button></div>
+      <div class="ed-dlg-body">${cuerpoHtml}</div>
+      <div class="ed-dlg-foot">${pieHtml || `<button type="button" class="ed-btn ed-btn-ghost" data-ed-close>Cancelar</button><button type="submit" class="ed-btn ed-btn-save">Aplicar</button>`}</div>
+    </form>`;
+    dlg.querySelectorAll("[data-ed-close]").forEach((b) => (b.onclick = () => dlg.close()));
+    dlg.showModal();
+    return dlg;
+  }
+
+  async function subirImagenInteractiva(file, carpeta, maxLado) {
+    toast("Optimizando imagen…");
+    const opt = await comprimirImagen(file, maxLado);
+    toast(`Optimizada: ${fmtBytes(opt.bytesAntes)} → ${fmtBytes(opt.bytesDespues)} · Subiendo…`);
+
+    const fd = new FormData();
+    fd.append("file", opt.blob, opt.nombre);
+    fd.append("carpeta", carpeta);
+
+    const resp = await fetch("/api/imagen", {
+      method: "POST",
+      body: fd,
+      credentials: "same-origin"
+    });
+    const res = await resp.json().catch(() => ({}));
+    if (!resp.ok || !res.ok) {
+      throw new Error(res.error || "No se pudo subir la imagen.");
+    }
+    if (res.publicId) estado.subidasSinGuardar.push(res.publicId);
+    toast(
+      res.proveedor === "cloudinary"
+        ? `☁️ Foto subida a Cloudinary (${fmtBytes(opt.bytesDespues)})`
+        : `✓ Foto subida en prueba local (${fmtBytes(opt.bytesDespues)})`
+    );
+    return res;
+  }
+
+  function elegirArchivo(multiple = false) {
+    return new Promise((resolve) => {
+      const inp = document.createElement("input");
+      inp.type = "file";
+      inp.accept = "image/*";
+      inp.multiple = multiple;
+      inp.onchange = () => resolve(Array.from(inp.files || []));
+      inp.click();
+    });
+  }
+
+  // ---------- Barra superior del Modo Edición ----------
+  function crearBarra() {
+    if ($("#edBar")) return;
+    const bar = document.createElement("div");
+    bar.id = "edBar";
+    bar.className = "ed-bar";
+    bar.hidden = true;
+    document.body.prepend(bar);
+  }
+
+  function actualizarBarra() {
+    crearBarra();
+    const bar = $("#edBar");
+    if (!estado.activo) {
+      bar.hidden = true;
+      document.body.classList.remove("ed-on");
+      return;
+    }
+    document.body.classList.add("ed-on");
+    bar.hidden = false;
+
+    const pillImg =
+      estado.almacenamiento === "cloudinary"
+        ? `<span class="ed-pill ok">☁️ Cloudinary activo</span>`
+        : `<span class="ed-pill warn" title="Configura Cloudinary en Cloudflare Secrets para subir a la nube">💾 Fotos en prueba local</span>`;
+
+    const otroLink =
+      PAGE === "inicio"
+        ? `<a class="ed-btn ed-btn-ghost" href="tienda.html?editar=1" id="edGoOther">🛍️ Editar Tienda</a>`
+        : `<a class="ed-btn ed-btn-ghost" href="index.html?editar=1" id="edGoOther">🏠 Editar Inicio</a>`;
+
+    bar.innerHTML = `
+      <div class="ed-bar-left">
+        <span class="ed-tag">✏️ Modo Edición</span>
+        <span class="ed-pill">👤 ${esc(estado.usuario || "Admin")}</span>
+        ${pillImg}
+        ${estado.sucio ? `<span class="ed-dirty">● Cambios sin guardar</span>` : ""}
+      </div>
+      <div class="ed-bar-right">
+        <button type="button" class="ed-btn ed-btn-save" id="edSaveBtn" ${estado.sucio ? "" : "disabled"}>💾 Guardar y publicar</button>
+        <button type="button" class="ed-btn ed-btn-ghost" id="edDiscardBtn" ${estado.sucio ? "" : "disabled"}>↩️ Descartar</button>
+        ${otroLink}
+        <a class="ed-btn ed-btn-ghost" href="paneldekarate.html#web">📋 Panel</a>
+        <button type="button" class="ed-btn ed-btn-danger" id="edLogoutBtn">🔒 Salir</button>
+      </div>`;
+
+    $("#edSaveBtn").onclick = guardarTodo;
+    $("#edDiscardBtn").onclick = descartarCambios;
+    $("#edLogoutBtn").onclick = cerrarSesion;
+    const goOther = $("#edGoOther");
+    if (goOther) {
+      goOther.onclick = (e) => {
+        if (estado.sucio && !confirm("Tienes cambios sin guardar en esta página. ¿Salir sin guardar?")) {
+          e.preventDefault();
+        }
+      };
+    }
+  }
+
+  async function guardarTodo() {
+    const btn = $("#edSaveBtn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Guardando…";
+    }
+    try {
+      const resp = await fetch("/api/contenido", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({
+          datos: D,
+          imagenesEliminadas: estado.pendientesBorrar,
+          nota: PAGE === "tienda" ? "Edición de tienda" : "Edición de inicio"
+        })
+      });
+      const res = await resp.json().catch(() => ({}));
+      if (!resp.ok || !res.ok) throw new Error(res.error || "Error al guardar.");
+      aplicarDatos(res.datos);
+      estado.copiaOriginal = snap();
+      estado.pendientesBorrar = [];
+      estado.subidasSinGuardar = [];
+      estado.sucio = false;
+      actualizarBarra();
+      rerender();
+      toast("✓ Cambios guardados y publicados en vivo");
+    } catch (err) {
+      toast("⚠️ " + (err.message || "No se pudo guardar"));
+      actualizarBarra();
+    }
+  }
+
+  async function descartarCambios() {
+    if (!confirm("¿Descartar todos los cambios no guardados?")) return;
+    // Limpia imágenes subidas que finalmente no se guardaron
+    for (const pid of estado.subidasSinGuardar) {
+      fetch("/api/imagen/borrar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ publicId: pid })
+      }).catch(() => {});
+    }
+    estado.subidasSinGuardar = [];
+    estado.pendientesBorrar = [];
+    if (estado.copiaOriginal) aplicarDatos(JSON.parse(JSON.stringify(estado.copiaOriginal)));
+    estado.sucio = false;
+    actualizarBarra();
+    rerender();
+    toast("Cambios descartados");
+  }
+
+  async function cerrarSesion() {
+    if (estado.sucio && !confirm("Tienes cambios sin guardar. ¿Cerrar sesión de todas formas?")) return;
+    await fetch("/api/logout", { method: "POST", credentials: "same-origin" }).catch(() => {});
+    estado.activo = false;
+    estado.autenticado = false;
+    estado.usuario = null;
+    estado.sucio = false;
+    actualizarBarra();
+    rerender();
+    // Limpia ?editar=1 de la URL
+    const u = new URL(location.href);
+    u.searchParams.delete("editar");
+    history.replaceState(null, "", u.pathname + u.hash);
+    toast("🔒 Sesión de edición cerrada");
+  }
+
+  // ---------- Modal de Login Privado ----------
+  function abrirLoginPrivado() {
+    const dlg = crearDialogo(
+      "🔐 Acceso privado — Editar página web",
+      `<p class="ed-hint">Ingresa con tu cuenta privada de administrador (independiente del panel local de alumnos).</p>
+       <label>Usuario privado<input type="text" name="usuario" required autocomplete="username" placeholder="Ej. admin_dojo"></label>
+       <label>Contraseña privada<input type="password" name="password" required autocomplete="current-password" placeholder="••••••••"></label>
+       <p class="ed-err" id="edLoginErr"></p>`,
+      `<button type="button" class="ed-btn ed-btn-ghost" data-ed-close>Cancelar</button>
+       <button type="submit" class="ed-btn ed-btn-save" id="edLoginGo">Entrar al editor</button>`
+    );
+    const form = $("#edModalForm");
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = $("#edLoginGo"),
+        err = $("#edLoginErr");
+      btn.disabled = true;
+      err.textContent = "Verificando…";
+      try {
+        const fd = new FormData(form);
+        const resp = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ usuario: fd.get("usuario"), password: fd.get("password") })
+        });
+        const res = await resp.json().catch(() => ({}));
+        if (!resp.ok || !res.ok) throw new Error(res.error || "Credenciales inválidas.");
+        estado.autenticado = true;
+        estado.usuario = res.usuario;
+        estado.almacenamiento = res.almacenamiento || "cloudinary";
+        estado.d1Conectado = Boolean(res.d1Conectado);
+        estado.activo = true;
+        estado.copiaOriginal = snap();
+        dlg.close();
+        actualizarBarra();
+        rerender();
+        toast("✓ Modo Edición activado");
+      } catch (ex) {
+        err.textContent = ex.message || "Error al iniciar sesión.";
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  }
+
+  // ============================================================
+  // MODALES DE EDICIÓN — INICIO
+  // ============================================================
+
+  function modalClub() {
+    const dlg = crearDialogo(
+      "Editar portada y nombre del dojo",
+      `<label>Nombre del club<input type="text" name="nombre" value="${esc(D.club.nombre)}" required maxlength="80"></label>
+       <label>Ciudad / ubicación corta<input type="text" name="ciudad" value="${esc(D.club.ciudad)}" maxlength="80"></label>
+       <label>Lema de la portada<textarea name="lema" rows="2" maxlength="160">${esc(D.club.lema)}</textarea></label>`
+    );
+    $("#edModalForm").onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      D.club.nombre = String(f.get("nombre") || "").trim() || D.club.nombre;
+      D.club.ciudad = String(f.get("ciudad") || "").trim();
+      D.club.lema = String(f.get("lema") || "").trim();
+      dlg.close();
+      marcarSucio();
+    };
+  }
+
+  function modalPuertaTienda() {
+    const dlg = crearDialogo(
+      "Editar tarjeta de Tienda (Portada)",
+      `<label>Título de la tarjeta<input type="text" name="portadaTitulo" value="${esc(D.tienda.portadaTitulo || "Equípate para ganar")}" required maxlength="60"></label>
+       <label>Resumen de productos<textarea name="portadaDesc" rows="2" maxlength="180">${esc(D.tienda.portadaDesc || "")}</textarea></label>`
+    );
+    $("#edModalForm").onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      D.tienda.portadaTitulo = String(f.get("portadaTitulo") || "").trim() || "Equípate para ganar";
+      D.tienda.portadaDesc = String(f.get("portadaDesc") || "").trim();
+      dlg.close();
+      marcarSucio();
+    };
+  }
+
+  async function cambiarImagenPortadaTienda() {
+    const files = await elegirArchivo(false);
+    if (!files.length) return;
+    try {
+      const sub = await subirImagenInteractiva(files[0], "tienda", 1000);
+      if (D.tienda.portadaPublicId) estado.pendientesBorrar.push(D.tienda.portadaPublicId);
+      D.tienda.portadaImg = sub.url;
+      D.tienda.portadaPublicId = sub.publicId || "";
+      marcarSucio();
+    } catch (err) {
+      toast("⚠️ " + err.message);
+    }
+  }
+
+  function modalPlanYPrecio() {
+    const dlg = crearDialogo(
+      "Editar título y precio de mensualidad",
+      `<label>Título de la sección<input type="text" name="tituloSeccion" value="${esc(D.clases.tituloSeccion || "Una mensualidad, todo incluido")}" required maxlength="90"></label>
+       <div class="ed-grid2">
+         <label>Mensualidad (S/)<input type="number" name="precio" min="0" step="1" value="${Number(D.clases.precio) || 0}" required></label>
+         <label>Matrícula única (S/, 0 = ocultar)<input type="number" name="matricula" min="0" step="1" value="${Number(D.clases.matricula) || 0}"></label>
+       </div>
+       <p class="ed-hint">Al cambiar el precio, se actualiza automáticamente en la portada, la sección de matrícula y la ficha por WhatsApp.</p>`
+    );
+    $("#edModalForm").onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      D.clases.tituloSeccion = String(f.get("tituloSeccion") || "").trim() || "Una mensualidad, todo incluido";
+      D.clases.precio = Math.max(0, Number(f.get("precio")) || 0);
+      D.clases.matricula = Math.max(0, Number(f.get("matricula")) || 0);
+      dlg.close();
+      marcarSucio();
+    };
+  }
+
+  function modalDiasClase() {
+    const actuales = new Set(D.clases.dias || []);
+    const checks = DIAS_SEMANA.map(
+      (d) => `<label class="ed-day-opt"><input type="checkbox" name="dias" value="${d}" ${actuales.has(d) ? "checked" : ""}> ${d}</label>`
+    ).join("");
+    const dlg = crearDialogo(
+      "Seleccionar días de entrenamiento",
+      `<p class="ed-hint">Marca todos los días en los que hay clases. Se actualizarán en la portada, matrícula y contacto.</p>
+       <div class="ed-days-pick">${checks}</div>`
+    );
+    $("#edModalForm").onsubmit = (e) => {
+      e.preventDefault();
+      const elegidos = new FormData(e.target).getAll("dias");
+      if (!elegidos.length) {
+        toast("Elige al menos un día de clases");
+        return;
+      }
+      D.clases.dias = DIAS_SEMANA.filter((d) => elegidos.includes(d));
+      dlg.close();
+      marcarSucio();
+    };
+  }
+
+  function modalBeneficiosYNota() {
+    const dlg = crearDialogo(
+      "Editar beneficios incluidos y nota",
+      `<label>Qué incluye la mensualidad (una línea por punto)<textarea name="incluye" rows="6">${esc((D.clases.incluye || []).join("\n"))}</textarea></label>
+       <label>Nota al pie de la tarjeta<textarea name="nota" rows="2">${esc(D.clases.nota || "")}</textarea></label>`
+    );
+    $("#edModalForm").onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      D.clases.incluye = String(f.get("incluye") || "")
+        .split("\n")
+        .map((x) => x.trim())
+        .filter(Boolean);
+      D.clases.nota = String(f.get("nota") || "").trim();
+      dlg.close();
+      marcarSucio();
+    };
+  }
+
+  function modalHorario(idx = null) {
+    const h = idx !== null ? D.clases.horarios[idx] : { grupo: "", edad: "", hora: "" };
+    const dlg = crearDialogo(
+      idx !== null ? "Editar grupo y horario" : "Agregar nuevo grupo y horario",
+      `<label>Nombre del grupo<input type="text" name="grupo" value="${esc(h.grupo)}" required placeholder="Ej. Competencia o Infantil" maxlength="40"></label>
+       <div class="ed-grid2">
+         <label>Edades / nivel<input type="text" name="edad" value="${esc(h.edad)}" required placeholder="Ej. 5 – 11 años" maxlength="40"></label>
+         <label>Horario<input type="text" name="hora" value="${esc(h.hora)}" required placeholder="Ej. 4:00 – 5:00 pm" maxlength="40"></label>
+       </div>`
+    );
+    $("#edModalForm").onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const item = {
+        grupo: String(f.get("grupo") || "").trim(),
+        edad: String(f.get("edad") || "").trim(),
+        hora: String(f.get("hora") || "").trim()
+      };
+      if (!item.grupo) return;
+      if (idx !== null) D.clases.horarios[idx] = item;
+      else D.clases.horarios.push(item);
+      dlg.close();
+      marcarSucio();
+    };
+  }
+
+  function modalContactoYPagos() {
+    const c = D.contacto;
+    const dlg = crearDialogo(
+      "Editar formas de pago, contacto y mapa",
+      `<div class="ed-grid2">
+         <label>Yape / Plin<input type="text" name="yape" value="${esc(c.yape)}" placeholder="900 000 000"></label>
+         <label>WhatsApp (con 51 delante, sin +)<input type="text" name="whatsapp" value="${esc(c.whatsapp)}" placeholder="51900000000"></label>
+         <label>Teléfono visible<input type="text" name="telefono" value="${esc(c.telefono)}" placeholder="+51 900 000 000"></label>
+         <label>Correo electrónico<input type="email" name="email" value="${esc(c.email)}"></label>
+       </div>
+       <label>Dirección del dojo<input type="text" name="direccion" value="${esc(c.direccion)}"></label>
+       <div class="ed-grid2">
+         <label>Facebook (URL)<input type="url" name="facebook" value="${esc(c.facebook || "")}" placeholder="https://facebook.com/..."></label>
+         <label>Instagram (URL)<input type="url" name="instagram" value="${esc(c.instagram || "")}" placeholder="https://instagram.com/..."></label>
+         <label>TikTok (URL)<input type="url" name="tiktok" value="${esc(c.tiktok || "")}" placeholder="https://tiktok.com/..."></label>
+         <div></div>
+         <label>Mapa — Latitud<input type="number" step="any" name="lat" value="${c.mapa?.lat ?? -11.4189}"></label>
+         <label>Mapa — Longitud<input type="number" step="any" name="lon" value="${c.mapa?.lon ?? -75.6903}"></label>
+       </div>`
+    );
+    $("#edModalForm").onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      c.yape = String(f.get("yape") || "").trim();
+      c.whatsapp = String(f.get("whatsapp") || "").replace(/\D/g, "");
+      c.telefono = String(f.get("telefono") || "").trim();
+      c.email = String(f.get("email") || "").trim();
+      c.direccion = String(f.get("direccion") || "").trim();
+      c.facebook = String(f.get("facebook") || "").trim();
+      c.instagram = String(f.get("instagram") || "").trim();
+      c.tiktok = String(f.get("tiktok") || "").trim();
+      c.mapa = { lat: Number(f.get("lat")) || -11.4189, lon: Number(f.get("lon")) || -75.6903 };
+      dlg.close();
+      marcarSucio();
+    };
+  }
+
+  function modalTorneo(idx = null) {
+    const t = idx !== null ? D.torneos[idx] : { fecha: new Date().toISOString().slice(0, 10), nombre: "", lugar: "", categoria: "", detalle: "" };
+    const dlg = crearDialogo(
+      idx !== null ? "Editar torneo" : "Agregar próximo torneo",
+      `<div class="ed-grid2">
+         <label>Fecha del torneo<input type="date" name="fecha" value="${esc(t.fecha)}" required></label>
+         <label>Ciudad / lugar<input type="text" name="lugar" value="${esc(t.lugar)}" required placeholder="Ej. Huancayo"></label>
+       </div>
+       <label>Nombre del torneo<input type="text" name="nombre" value="${esc(t.nombre)}" required placeholder="Ej. Torneo Regional Junín"></label>
+       <label>Categoría / etiqueta<input type="text" name="categoria" value="${esc(t.categoria)}" placeholder="Ej. Kata y kumite"></label>
+       <label>Detalle / nota<textarea name="detalle" rows="2" placeholder="Ej. Salida en grupo desde Tarma.">${esc(t.detalle)}</textarea></label>`
+    );
+    $("#edModalForm").onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const item = {
+        fecha: String(f.get("fecha") || "").trim(),
+        nombre: String(f.get("nombre") || "").trim(),
+        lugar: String(f.get("lugar") || "").trim(),
+        categoria: String(f.get("categoria") || "").trim(),
+        detalle: String(f.get("detalle") || "").trim()
+      };
+      if (!item.nombre || !item.fecha) return;
+      if (idx !== null) D.torneos[idx] = item;
+      else D.torneos.push(item);
+      dlg.close();
+      marcarSucio();
+    };
+  }
+
+  function modalResultado(origen = "resultado", idx = null) {
+    let r = { fecha: new Date().toISOString().slice(0, 10), nombre: "", resultado: "" };
+    if (idx !== null && origen === "resultado") r = D.resultados[idx];
+    if (idx !== null && origen === "torneo") {
+      const t = D.torneos[idx];
+      r = { fecha: t.fecha, nombre: t.nombre, resultado: "Finalizado" };
+    }
+    const dlg = crearDialogo(
+      idx !== null ? "Editar resultado reciente" : "Agregar resultado reciente",
+      `<div class="ed-grid2">
+         <label>Fecha<input type="date" name="fecha" value="${esc(r.fecha)}" required></label>
+         <label>Resultado / medallas<input type="text" name="resultado" value="${esc(r.resultado)}" required placeholder="Ej. 3 oros · 5 platas · 4 bronces"></label>
+       </div>
+       <label>Nombre del torneo<input type="text" name="nombre" value="${esc(r.nombre)}" required placeholder="Ej. Open Valle del Mantaro"></label>`
+    );
+    $("#edModalForm").onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const item = {
+        fecha: String(f.get("fecha") || "").trim(),
+        nombre: String(f.get("nombre") || "").trim(),
+        resultado: String(f.get("resultado") || "").trim()
+      };
+      if (!item.nombre || !item.fecha) return;
+      if (idx !== null && origen === "resultado") {
+        D.resultados[idx] = item;
+      } else if (idx !== null && origen === "torneo") {
+        // Pasa el torneo ya vencido a resultados definitivos con sus medallas
+        D.torneos.splice(idx, 1);
+        D.resultados.push(item);
+      } else {
+        D.resultados.push(item);
+      }
+      dlg.close();
+      marcarSucio();
+    };
+  }
+
+  async function agregarFotosGaleria() {
+    const files = await elegirArchivo(true);
+    if (!files.length) return;
+    for (const file of files) {
+      try {
+        const sub = await subirImagenInteractiva(file, "galeria", 1600);
+        const tituloDef = (file.name || "Momento en el dojo").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+        D.galeria.push({ src: sub.url, publicId: sub.publicId || "", titulo: tituloDef || "Momento en el dojo" });
+        marcarSucio();
+      } catch (err) {
+        toast("⚠️ " + err.message);
+      }
+    }
+  }
+
+  async function cambiarFotoGaleria(idx) {
+    const files = await elegirArchivo(false);
+    if (!files.length) return;
+    try {
+      const sub = await subirImagenInteractiva(files[0], "galeria", 1600);
+      const prev = D.galeria[idx];
+      if (prev.publicId) estado.pendientesBorrar.push(prev.publicId);
+      prev.src = sub.url;
+      prev.publicId = sub.publicId || "";
+      marcarSucio();
+    } catch (err) {
+      toast("⚠️ " + err.message);
+    }
+  }
+
+  function modalTituloGaleria(idx) {
+    const g = D.galeria[idx];
+    const dlg = crearDialogo(
+      "Editar título de la foto",
+      `<label>Título visible<input type="text" name="titulo" value="${esc(g.titulo)}" required maxlength="80"></label>`
+    );
+    $("#edModalForm").onsubmit = (e) => {
+      e.preventDefault();
+      g.titulo = String(new FormData(e.target).get("titulo") || "").trim() || g.titulo;
+      dlg.close();
+      marcarSucio();
+    };
+  }
+
+  // ============================================================
+  // MODALES DE EDICIÓN — TIENDA Y RECOMENDADOR
+  // ============================================================
+
+  function modalProducto(idx = null) {
+    const esNuevo = idx === null;
+    const orig = esNuevo
+      ? {
+          id: "prod-" + Date.now().toString(36),
+          nombre: "",
+          icono: "gi",
+          badge: "",
+          recomendado: false,
+          agotado: false,
+          desc: "",
+          opcion: "Talla",
+          colores: [],
+          variantes: [["Único", 50]],
+          img: "",
+          publicId: ""
+        }
+      : JSON.parse(JSON.stringify(D.tienda.productos[idx]));
+
+    let tempImg = orig.img || "";
+    let tempPublicId = orig.publicId || "";
+    const vars = Array.isArray(orig.variantes) && orig.variantes.length ? orig.variantes : [["Único", 50]];
+    const colsSel = new Set(orig.colores || []);
+
+    const filaVarHtml = (v = ["", 0]) =>
+      `<div class="ed-var-row">
+         <input type="text" class="v-nom" value="${esc(v[0])}" placeholder="Ej. Talla 2 o Único" required>
+         <input type="number" class="v-pre" value="${Number(v[1]) || 0}" min="0" step="1" placeholder="Precio S/" required>
+         <button type="button" class="ed-btn ed-btn-danger ed-btn-ic" data-del-var>×</button>
+       </div>`;
+
+    const dlg = crearDialogo(
+      esNuevo ? "Agregar nuevo producto" : `Editar: ${orig.nombre}`,
+      `<div class="ed-img-prev">
+         <div id="edProdPrev">${tempImg ? `<img src="${esc(tempImg)}" alt="">` : `<div style="width:84px;height:84px;display:grid;place-items:center;background:#1a1920;border-radius:10px;font-size:2rem">🥋</div>`}</div>
+         <div style="display:grid;gap:.4rem">
+           <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+             <button type="button" class="ed-btn" id="edProdUpload">📷 Subir foto real</button>
+             <button type="button" class="ed-btn ed-btn-ghost" id="edProdClearImg" ${tempImg ? "" : "hidden"}>Usar dibujo</button>
+           </div>
+           <p class="ed-hint">Se optimiza sola a WebP liviano antes de subir a Cloudinary.</p>
+         </div>
+       </div>
+       <div class="ed-grid2">
+         <label>Nombre del producto<input type="text" name="nombre" value="${esc(orig.nombre)}" required maxlength="80" placeholder="Ej. Karategi de entrenamiento"></label>
+         <label>Categoría / dibujo base<select name="icono">${ICONOS_TIENDA.map(([k, t]) => `<option value="${k}" ${orig.icono === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+       </div>
+       <label>Descripción corta<textarea name="desc" rows="2" maxlength="180" placeholder="Material, uso, qué incluye…">${esc(orig.desc || "")}</textarea></label>
+       <div class="ed-grid2">
+         <label>Etiqueta opcional<input type="text" name="badge" value="${esc(orig.badge || "")}" placeholder="Ej. Más vendido, Nuevo, Kumite"></label>
+         <label>Nombre de la opción<input type="text" name="opcion" value="${esc(orig.opcion || "Talla")}" placeholder="Talla o Color"></label>
+       </div>
+       <div style="display:flex;gap:1.2rem;flex-wrap:wrap">
+         <label class="ed-chk"><input type="checkbox" name="recomendado" ${orig.recomendado ? "checked" : ""}> ⭐ Destacar en Recomendados</label>
+         <label class="ed-chk"><input type="checkbox" name="agotado" ${orig.agotado ? "checked" : ""}> 🚫 Marcar como Agotado</label>
+       </div>
+       <div>
+         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem">
+           <label style="margin:0">Variantes (talla/opción y precio en S/)</label>
+           <button type="button" class="ed-btn" id="edAddVar">+ Agregar opción</button>
+         </div>
+         <div class="ed-var-list" id="edVarList">${vars.map(filaVarHtml).join("")}</div>
+         <p class="ed-hint" style="margin-top:.3rem">Si tiene un solo precio, deja una única fila (ej. «Único»).</p>
+       </div>
+       <div>
+         <label style="margin-bottom:.4rem">Colores opcionales (deja vacío si no aplica)</label>
+         <div class="ed-colors-pick">${COLORES_LISTA.map((c) => `<label class="ed-color-opt"><input type="checkbox" name="colores" value="${c}" ${colsSel.has(c) ? "checked" : ""}> ${c}</label>`).join("")}</div>
+       </div>`
+    );
+
+    const varList = $("#edVarList");
+    $("#edAddVar").onclick = () => varList.insertAdjacentHTML("beforeend", filaVarHtml(["", 50]));
+    varList.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-del-var]");
+      if (!b) return;
+      if (varList.children.length <= 1) {
+        toast("Debe haber al menos una opción con precio");
+        return;
+      }
+      b.closest(".ed-var-row").remove();
+    });
+
+    $("#edProdUpload").onclick = async () => {
+      const files = await elegirArchivo(false);
+      if (!files.length) return;
+      try {
+        const sub = await subirImagenInteractiva(files[0], "tienda", 1000);
+        if (tempPublicId && tempPublicId !== orig.publicId) {
+          estado.pendientesBorrar.push(tempPublicId);
+        }
+        tempImg = sub.url;
+        tempPublicId = sub.publicId || "";
+        $("#edProdPrev").innerHTML = `<img src="${esc(tempImg)}" alt="">`;
+        $("#edProdClearImg").hidden = false;
+      } catch (err) {
+        toast("⚠️ " + err.message);
+      }
+    };
+    $("#edProdClearImg").onclick = () => {
+      tempImg = "";
+      tempPublicId = "";
+      $("#edProdPrev").innerHTML = `<div style="width:84px;height:84px;display:grid;place-items:center;background:#1a1920;border-radius:10px;font-size:2rem">🥋</div>`;
+      $("#edProdClearImg").hidden = true;
+    };
+
+    $("#edModalForm").onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const nuevasVars = [...varList.querySelectorAll(".ed-var-row")]
+        .map((r) => [r.querySelector(".v-nom").value.trim(), Math.max(0, Number(r.querySelector(".v-pre").value) || 0)])
+        .filter((v) => v[0]);
+      if (!nuevasVars.length) {
+        toast("Agrega al menos una talla/opción");
+        return;
+      }
+      const colores = f.getAll("colores");
+      if (orig.publicId && orig.publicId !== tempPublicId) {
+        estado.pendientesBorrar.push(orig.publicId);
+      }
+
+      const prod = {
+        id: orig.id,
+        nombre: String(f.get("nombre") || "").trim(),
+        icono: String(f.get("icono") || "gi"),
+        badge: String(f.get("badge") || "").trim(),
+        recomendado: Boolean(f.get("recomendado")),
+        agotado: Boolean(f.get("agotado")),
+        desc: String(f.get("desc") || "").trim(),
+        opcion: String(f.get("opcion") || "Talla").trim() || "Talla",
+        variantes: nuevasVars
+      };
+      if (colores.length) prod.colores = colores;
+      if (tempImg) {
+        prod.img = tempImg;
+        if (tempPublicId) prod.publicId = tempPublicId;
+      }
+
+      if (esNuevo) D.tienda.productos.push(prod);
+      else D.tienda.productos[idx] = prod;
+      dlg.close();
+      marcarSucio();
+    };
+  }
+
+  function modalGuiaYRecomendaciones() {
+    const guia = D.tienda.guiaTallas || [];
+    const recs = D.tienda.recomendaciones || { principiante: [], intermedio: [], competencia: [] };
+    const prods = D.tienda.productos || [];
+
+    const filaTallaHtml = (r = ["", "", ""]) =>
+      `<div class="ed-talla-row">
+         <input type="text" class="t-talla" value="${esc(r[0])}" placeholder="Talla" required>
+         <input type="text" class="t-est" value="${esc(r[1])}" placeholder="130 – 140 cm" required>
+         <input type="text" class="t-edad" value="${esc(r[2])}" placeholder="8 – 9 años">
+         <button type="button" class="ed-btn ed-btn-danger ed-btn-ic" data-del-talla>×</button>
+       </div>`;
+
+    const grupoRec = (clave, titulo) => {
+      const sel = new Set(recs[clave] || []);
+      return `<div class="ed-rec-group">
+        <h4>Nivel ${titulo}</h4>
+        <div class="ed-rec-checks">
+          ${prods.map((p) => `<label class="ed-chk"><input type="checkbox" name="rec_${clave}" value="${esc(p.id)}" ${sel.has(p.id) ? "checked" : ""}> ${esc(p.nombre)}</label>`).join("")}
+        </div>
+      </div>`;
+    };
+
+    const dlg = crearDialogo(
+      "Editar sistema de recomendación y guía de tallas",
+      `<div>
+         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem">
+           <label style="margin:0">Tabla de tallas (el recomendador usa estos rangos en cm)</label>
+           <button type="button" class="ed-btn" id="edAddTalla">+ Agregar talla</button>
+         </div>
+         <div class="ed-var-list" id="edTallasList">${guia.map(filaTallaHtml).join("")}</div>
+       </div>
+       <div style="display:grid;gap:.6rem">
+         <label style="margin:0">Productos sugeridos según nivel del alumno</label>
+         ${grupoRec("principiante", "Principiante")}
+         ${grupoRec("intermedio", "Intermedio")}
+         ${grupoRec("competencia", "Competencia")}
+       </div>
+       <label>Nota al pie de la tienda<textarea name="nota" rows="2">${esc(D.tienda.nota || "")}</textarea></label>`
+    );
+
+    const tList = $("#edTallasList");
+    $("#edAddTalla").onclick = () => tList.insertAdjacentHTML("beforeend", filaTallaHtml(["", "", ""]));
+    tList.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-del-talla]");
+      if (b) b.closest(".ed-talla-row").remove();
+    });
+
+    $("#edModalForm").onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      D.tienda.guiaTallas = [...tList.querySelectorAll(".ed-talla-row")]
+        .map((r) => [
+          r.querySelector(".t-talla").value.trim(),
+          r.querySelector(".t-est").value.trim(),
+          r.querySelector(".t-edad").value.trim()
+        ])
+        .filter((r) => r[0] && r[1]);
+      D.tienda.recomendaciones = {
+        principiante: f.getAll("rec_principiante"),
+        intermedio: f.getAll("rec_intermedio"),
+        competencia: f.getAll("rec_competencia")
+      };
+      D.tienda.nota = String(f.get("nota") || "").trim();
+      dlg.close();
+      marcarSucio();
+    };
+  }
+
+  // ============================================================
+  // DECORADOR IN-PLACE (agrega los controles interactivos al DOM)
+  // ============================================================
+
+  function limpiarDecoraciones() {
+    document.querySelectorAll(".ed-inj").forEach((el) => el.remove());
+  }
+
+  function decorarInicio() {
+    // 1. Portada del club
+    const heroTop = $("#heroTop");
+    if (heroTop) {
+      const wrap = document.createElement("div");
+      wrap.className = "ed-block-bar ed-inj";
+      wrap.style.justifyContent = "center";
+      wrap.innerHTML = `<button type="button" class="ed-btn">✏️ Editar nombre, ciudad y lema</button>`;
+      wrap.querySelector("button").onclick = modalClub;
+      heroTop.appendChild(wrap);
+    }
+
+    // 2. Puerta Matrícula (acceso rápido a precio y días) y Puerta Tienda (imagen del karategi + texto)
+    const doorMat = $("#doorMatricula");
+    if (doorMat) {
+      const barM = document.createElement("div");
+      barM.className = "ed-door-bar ed-inj";
+      barM.innerHTML = `<button type="button" class="ed-btn" data-act="precio">✏️ Precio</button>
+        <button type="button" class="ed-btn ed-btn-ghost" data-act="dias">📅 Días</button>`;
+      barM.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const act = e.target.closest("button")?.dataset.act;
+        if (act === "precio") modalPlanYPrecio();
+        if (act === "dias") modalDiasClase();
+      };
+      doorMat.prepend(barM);
+    }
+
+    const doorTienda = $("#doorTienda");
+    if (doorTienda) {
+      const bar = document.createElement("div");
+      bar.className = "ed-door-bar ed-inj";
+      bar.innerHTML = `<button type="button" class="ed-btn" data-act="img">📷 Cambiar imagen</button>
+        ${D.tienda.portadaImg ? `<button type="button" class="ed-btn ed-btn-ghost" data-act="svg">↺ Usar dibujo</button>` : ""}
+        <button type="button" class="ed-btn ed-btn-ghost" data-act="txt">✏️ Texto</button>`;
+      bar.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const act = e.target.closest("button")?.dataset.act;
+        if (act === "img") cambiarImagenPortadaTienda();
+        if (act === "svg") {
+          if (D.tienda.portadaPublicId) estado.pendientesBorrar.push(D.tienda.portadaPublicId);
+          D.tienda.portadaImg = "";
+          D.tienda.portadaPublicId = "";
+          marcarSucio();
+        }
+        if (act === "txt") modalPuertaTienda();
+      };
+      doorTienda.prepend(bar);
+    }
+
+    // 3. Título Matrícula y Precio
+    const titMat = $("#tituloMatricula");
+    if (titMat) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ed-btn ed-inj";
+      b.style.marginLeft = ".6rem";
+      b.style.verticalAlign = "middle";
+      b.textContent = "✏️ Editar título y precio";
+      b.onclick = modalPlanYPrecio;
+      titMat.parentElement.appendChild(b);
+    }
+
+    const priceWrap = $("#planPriceWrap");
+    if (priceWrap) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ed-btn ed-inj";
+      b.style.marginLeft = ".6rem";
+      b.textContent = "✏️ Precio";
+      b.onclick = modalPlanYPrecio;
+      priceWrap.appendChild(b);
+    }
+
+    // 4. Días de clase (+ quitar / + agregar día)
+    const diasWrap = $("#dias");
+    if (diasWrap) {
+      diasWrap.querySelectorAll(".day").forEach((el) => {
+        const idx = Number(el.dataset.dayI);
+        const x = document.createElement("button");
+        x.type = "button";
+        x.className = "ed-day-x ed-inj";
+        x.title = "Quitar día";
+        x.textContent = "×";
+        x.onclick = () => {
+          if (D.clases.dias.length <= 1) {
+            toast("Debe quedar al menos un día de clases");
+            return;
+          }
+          D.clases.dias.splice(idx, 1);
+          marcarSucio();
+        };
+        el.appendChild(x);
+      });
+      const add = document.createElement("button");
+      add.type = "button";
+      add.className = "ed-add-day ed-inj";
+      add.textContent = "+ Agregar día";
+      add.onclick = modalDiasClase;
+      diasWrap.appendChild(add);
+    }
+
+    // 5. Beneficios y nota
+    const inc = $("#incluye");
+    if (inc) {
+      const bar = document.createElement("div");
+      bar.className = "ed-block-bar ed-inj";
+      bar.innerHTML = `<button type="button" class="ed-btn">✏️ Editar beneficios y nota</button>`;
+      bar.querySelector("button").onclick = modalBeneficiosYNota;
+      inc.after(bar);
+    }
+
+    // 6. Horarios por grupo (+ editar/reordenar/eliminar + agregar grupo debajo)
+    const horWrap = $("#horarios");
+    if (horWrap) {
+      horWrap.querySelectorAll(".hour").forEach((el) => {
+        const idx = Number(el.dataset.hourI);
+        const ctrls = document.createElement("div");
+        ctrls.className = "ed-bar-mini ed-inj";
+        ctrls.innerHTML = `
+          <button type="button" class="ed-btn ed-btn-ic" data-a="e" title="Editar">✏️</button>
+          <button type="button" class="ed-btn ed-btn-ghost ed-btn-ic" data-a="u" title="Subir" ${idx === 0 ? "disabled" : ""}>↑</button>
+          <button type="button" class="ed-btn ed-btn-danger ed-btn-ic" data-a="d" title="Eliminar">🗑️</button>`;
+        ctrls.onclick = (ev) => {
+          const a = ev.target.closest("button")?.dataset.a;
+          if (a === "e") modalHorario(idx);
+          if (a === "u" && idx > 0) {
+            [D.clases.horarios[idx - 1], D.clases.horarios[idx]] = [D.clases.horarios[idx], D.clases.horarios[idx - 1]];
+            marcarSucio();
+          }
+          if (a === "d") {
+            D.clases.horarios.splice(idx, 1);
+            marcarSucio();
+          }
+        };
+        el.appendChild(ctrls);
+      });
+      const addG = document.createElement("button");
+      addG.type = "button";
+      addG.className = "ed-add-box ed-inj";
+      addG.textContent = "+ Agregar grupo / horario";
+      addG.onclick = () => modalHorario(null);
+      horWrap.appendChild(addG);
+    }
+
+    // 7. Formas de pago (Yape/Plin) y Contacto
+    const payBox = $("#payBox");
+    if (payBox) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ed-btn ed-inj";
+      b.style.justifySelf = "start";
+      b.style.marginTop = ".4rem";
+      b.textContent = "✏️ Editar Yape/Plin y contacto";
+      b.onclick = modalContactoYPagos;
+      payBox.appendChild(b);
+    }
+    const contactoCol = $("#contactoCol");
+    if (contactoCol) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ed-btn ed-inj";
+      b.style.marginTop = ".8rem";
+      b.textContent = "✏️ Editar dirección, redes y mapa";
+      b.onclick = modalContactoYPagos;
+      contactoCol.appendChild(b);
+    }
+
+    // 8. Próximos torneos
+    const tHead = $("#torneosHead");
+    if (tHead) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ed-btn ed-btn-save ed-inj";
+      b.textContent = "+ Nuevo torneo";
+      b.onclick = () => modalTorneo(null);
+      tHead.appendChild(b);
+    }
+    $("#listaTorneos").querySelectorAll(".t").forEach((el) => {
+      const idx = Number(el.dataset.torneoI);
+      const ctrls = document.createElement("div");
+      ctrls.className = "ed-bar-mini ed-bar-float ed-inj";
+      ctrls.innerHTML = `<button type="button" class="ed-btn ed-btn-ic" data-a="e" title="Editar">✏️</button>
+        <button type="button" class="ed-btn ed-btn-danger ed-btn-ic" data-a="d" title="Eliminar">🗑️</button>`;
+      ctrls.onclick = (ev) => {
+        const a = ev.target.closest("button")?.dataset.a;
+        if (a === "e") modalTorneo(idx);
+        if (a === "d" && confirm("¿Eliminar este torneo?")) {
+          D.torneos.splice(idx, 1);
+          marcarSucio();
+        }
+      };
+      el.appendChild(ctrls);
+    });
+
+    // 9. Resultados recientes
+    const rHead = $("#resultadosHead");
+    if (rHead) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ed-btn ed-inj";
+      b.style.marginBottom = "1rem";
+      b.textContent = "+ Nuevo resultado";
+      b.onclick = () => modalResultado("resultado", null);
+      rHead.appendChild(b);
+    }
+    $("#listaResultados").querySelectorAll(".r").forEach((el) => {
+      const origen = el.dataset.resOrigen;
+      const idx = Number(el.dataset.resI);
+      const ctrls = document.createElement("div");
+      ctrls.className = "ed-bar-mini ed-inj";
+      ctrls.innerHTML = `<button type="button" class="ed-btn ed-btn-ic" data-a="e" title="Editar resultado">✏️</button>
+        <button type="button" class="ed-btn ed-btn-danger ed-btn-ic" data-a="d" title="Eliminar">🗑️</button>`;
+      ctrls.onclick = (ev) => {
+        const a = ev.target.closest("button")?.dataset.a;
+        if (a === "e") modalResultado(origen, idx);
+        if (a === "d" && confirm("¿Eliminar este resultado?")) {
+          if (origen === "resultado") D.resultados.splice(idx, 1);
+          else D.torneos.splice(idx, 1);
+          marcarSucio();
+        }
+      };
+      el.appendChild(ctrls);
+    });
+
+    // 10. Galería
+    const gHead = $("#galeriaHead");
+    if (gHead) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ed-btn ed-btn-save ed-inj";
+      b.textContent = "📷 + Subir fotos";
+      b.onclick = agregarFotosGaleria;
+      gHead.appendChild(b);
+    }
+    $("#grid").querySelectorAll(".ph").forEach((el) => {
+      const idx = Number(el.dataset.i);
+      const ctrls = document.createElement("div");
+      ctrls.className = "ed-bar-mini ed-bar-float ed-inj";
+      ctrls.innerHTML = `
+        <button type="button" class="ed-btn ed-btn-ic" data-a="img" title="Cambiar foto">📷</button>
+        <button type="button" class="ed-btn ed-btn-ic" data-a="tit" title="Editar título">✏️</button>
+        <button type="button" class="ed-btn ed-btn-ghost ed-btn-ic" data-a="l" title="Mover izquierda" ${idx === 0 ? "disabled" : ""}>←</button>
+        <button type="button" class="ed-btn ed-btn-danger ed-btn-ic" data-a="d" title="Eliminar">🗑️</button>`;
+      ctrls.onclick = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const a = ev.target.closest("button")?.dataset.a;
+        if (a === "img") cambiarFotoGaleria(idx);
+        if (a === "tit") modalTituloGaleria(idx);
+        if (a === "l" && idx > 0) {
+          [D.galeria[idx - 1], D.galeria[idx]] = [D.galeria[idx], D.galeria[idx - 1]];
+          marcarSucio();
+        }
+        if (a === "d" && confirm("¿Eliminar esta foto de la galería?")) {
+          const quitada = D.galeria.splice(idx, 1)[0];
+          if (quitada && quitada.publicId) estado.pendientesBorrar.push(quitada.publicId);
+          marcarSucio();
+        }
+      };
+      el.appendChild(ctrls);
+    });
+  }
+
+  function decorarTienda() {
+    // 1. Botón + Nuevo producto
+    const tHead = $("#tiendaHead");
+    if (tHead) {
+      const bar = document.createElement("div");
+      bar.className = "ed-block-bar ed-inj";
+      bar.innerHTML = `
+        <button type="button" class="ed-btn ed-btn-save" data-a="new">+ Nuevo producto</button>
+        <button type="button" class="ed-btn" data-a="txt">✏️ Texto portada tienda</button>`;
+      bar.onclick = (e) => {
+        const a = e.target.closest("button")?.dataset.a;
+        if (a === "new") modalProducto(null);
+        if (a === "txt") modalPuertaTienda();
+      };
+      tHead.appendChild(bar);
+    }
+
+    // 2. Controles en cada tarjeta de producto
+    $("#productos").querySelectorAll(".prod").forEach((el) => {
+      const idx = Number(el.dataset.prodI);
+      const ctrls = document.createElement("div");
+      ctrls.className = "ed-bar-mini ed-bar-float ed-inj";
+      ctrls.innerHTML = `
+        <button type="button" class="ed-btn ed-btn-ic" data-a="img" title="Cambiar foto">📷</button>
+        <button type="button" class="ed-btn ed-btn-ic" data-a="e" title="Editar producto">✏️</button>
+        <button type="button" class="ed-btn ed-btn-ghost ed-btn-ic" data-a="l" title="Mover antes" ${idx === 0 ? "disabled" : ""}>←</button>
+        <button type="button" class="ed-btn ed-btn-danger ed-btn-ic" data-a="d" title="Eliminar">🗑️</button>`;
+      ctrls.onclick = async (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const a = ev.target.closest("button")?.dataset.a;
+        const p = D.tienda.productos[idx];
+        if (!p) return;
+        if (a === "img") {
+          const files = await elegirArchivo(false);
+          if (!files.length) return;
+          try {
+            const sub = await subirImagenInteractiva(files[0], "tienda", 1000);
+            if (p.publicId) estado.pendientesBorrar.push(p.publicId);
+            p.img = sub.url;
+            p.publicId = sub.publicId || "";
+            marcarSucio();
+          } catch (err) {
+            toast("⚠️ " + err.message);
+          }
+        }
+        if (a === "e") modalProducto(idx);
+        if (a === "l" && idx > 0) {
+          [D.tienda.productos[idx - 1], D.tienda.productos[idx]] = [D.tienda.productos[idx], D.tienda.productos[idx - 1]];
+          marcarSucio();
+        }
+        if (a === "d" && confirm(`¿Eliminar "${p.nombre}" de la tienda?`)) {
+          const quitado = D.tienda.productos.splice(idx, 1)[0];
+          if (quitado && quitado.publicId) estado.pendientesBorrar.push(quitado.publicId);
+          marcarSucio();
+        }
+      };
+      el.appendChild(ctrls);
+    });
+
+    // 3. Recomendador y guía de tallas
+    const recEd = $("#recHeadEd");
+    if (recEd) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ed-btn ed-inj";
+      b.textContent = "✏️ Editar tallas y recomendaciones";
+      b.onclick = modalGuiaYRecomendaciones;
+      recEd.appendChild(b);
+    }
+
+    // 4. Nota al pie
+    const notaWrap = $("#notaTiendaWrap");
+    if (notaWrap) {
+      const bar = document.createElement("div");
+      bar.className = "ed-block-bar ed-inj";
+      bar.innerHTML = `<button type="button" class="ed-btn">✏️ Editar nota de tienda</button>`;
+      bar.querySelector("button").onclick = modalGuiaYRecomendaciones;
+      notaWrap.appendChild(bar);
+    }
+  }
+
+  function decorar() {
+    limpiarDecoraciones();
+    if (!estado.activo) return;
+    if (PAGE === "inicio") decorarInicio();
+    if (PAGE === "tienda") decorarTienda();
+  }
+
+  onAfterRender(decorar);
+
+  // Aviso antes de salir si hay cambios sin guardar
+  window.addEventListener("beforeunload", (e) => {
+    if (estado.activo && estado.sucio) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+
+  // Inicialización: revisa si ya hay sesión privada o si llegó con ?editar=1
+  async function iniciarEditor() {
+    const quiereEditar = new URLSearchParams(location.search).get("editar") === "1";
+    try {
+      const resp = await fetch("/api/sesion", { credentials: "same-origin" });
+      if (!resp.ok) return;
+      const res = await resp.json();
+      if (res && res.autenticado) {
+        estado.autenticado = true;
+        estado.usuario = res.usuario;
+        estado.almacenamiento = res.almacenamiento || "cloudinary";
+        estado.d1Conectado = Boolean(res.d1Conectado);
+        // Espera a que terminen de cargar los datos vivos antes de tomar el snapshot original
+        await KT.cargarDatosVivos();
+        estado.copiaOriginal = snap();
+        estado.activo = true;
+        actualizarBarra();
+        decorar();
+      } else if (quiereEditar) {
+        await KT.cargarDatosVivos();
+        abrirLoginPrivado();
+      }
+    } catch {
+      // Sin backend (ej. archivo abierto localmente): no muestra errores al visitante
+    }
+  }
+
+  window.KT_EDITOR = {
+    get activo() {
+      return estado.activo;
+    },
+    decorar,
+    abrirLogin: abrirLoginPrivado
+  };
+
+  iniciarEditor();
+})();

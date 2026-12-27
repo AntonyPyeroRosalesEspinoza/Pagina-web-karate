@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; frame-src https://www.openstreetmap.org; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Panel de Karate – Administración privada</title>
+  <meta name="theme-color" content="#111114">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23111114'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='%23e8b53a'%3E帳%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/panel.css">
+</head>
+<body class="pn pn-locked">
+
+<header class="pn-nav">
+  <a class="brand" href="index.html">
+    <span class="logo">空</span>
+    <span><span id="clubName">Karate</span><small>Panel de Karate</small></span>
+  </a>
+
+  <nav class="pn-switch" id="pnSwitch" aria-label="Apartados del panel">
+    <button type="button" class="pn-tab on" id="tabAlumnos" data-sec="alumnos">📱 Alumnos y avisos</button>
+    <button type="button" class="pn-tab" id="tabWeb" data-sec="web">🌐 Editar página web</button>
+  </nav>
+
+  <div class="pn-nav-act" id="pnActions">
+    <button class="ibtn" id="btnCfg" aria-label="Ajustes de avisos y copias" title="Ajustes de avisos y copias">⚙️</button>
+    <button class="ibtn" id="btnLogout" aria-label="Cerrar sesión" title="Cerrar sesión privada">🔒</button>
+  </div>
+</header>
+
+<!-- =========================================================
+     ACCESO ÚNICO PRIVADO (Una sola cuenta y clave para todo)
+     ========================================================= -->
+<section class="lock-inline" id="authScreen">
+  <form class="lock-box lock-box-web" id="authForm">
+    <span class="logo big-logo">🔐</span>
+    <span class="sec-badge sec-badge-web">Acceso privado</span>
+    <h1>Panel de Karate</h1>
+    <p>Ingrese su usuario y contraseña Sensei</p>
+    <input id="authUser" name="usuario" type="text" autocomplete="username" maxlength="40" placeholder="Usuario" required>
+    <input id="authPass" name="password" type="password" autocomplete="current-password" maxlength="72" placeholder="Contraseña" required>
+    <button class="btn btn-block" id="authBtn" type="submit">Entrar al panel</button>
+    <small id="authErr"></small>
+  </form>
+</section>
+
+<!-- =========================================================
+     CONTENIDO AUTENTICADO (Dos apartados, misma sesión)
+     ========================================================= -->
+<div id="panelApp" hidden>
+
+  <!-- APARTADO 1: ALUMNOS Y AVISOS POR WHATSAPP (Guardado en Cloudflare D1) -->
+  <section id="secAlumnos" class="pn-section">
+    <main class="wrap pn-main">
+      <div class="cloud-bar" id="cloudBar">
+        <span>☁️ Alumnos sincronizados en <b>Cloudflare D1</b> (disponible en tu celular y PC)</span>
+        <span id="syncState" class="sync-pill">Al día</span>
+      </div>
+
+      <section class="kpis" id="kpis"></section>
+
+      <section class="toolbar">
+        <input type="search" id="q" placeholder="🔎 Buscar alumno, apoderado o número">
+        <button class="btn" id="btnNuevo">+ Nuevo alumno</button>
+      </section>
+      <nav class="gtabs" id="gchips" aria-label="Catálogo por grupo"></nav>
+      <div class="fchips" id="fchips"></div>
+
+      <section class="lista" id="lista"></section>
+    </main>
+  </section>
+
+  <!-- APARTADO 2: EDITOR DE PÁGINA WEB E IMÁGENES -->
+  <section id="secWeb" class="pn-section" hidden>
+    <main class="wrap pn-main">
+      <section class="web-hero">
+        <div>
+          <span class="sec-badge sec-badge-web">Sesión privada activa</span>
+          <h2>Hola, <span id="webUsuarioNombre">sensei</span></h2>
+          <p class="web-sub">Edita textos, precios, días, horarios, torneos, fotos y tienda en vivo. Todo se publica al instante.</p>
+        </div>
+        <div class="web-hero-act">
+          <button type="button" class="btn btn-sm btn-ghost2" id="webLogoutBtn">🔒 Cerrar sesión</button>
+        </div>
+      </section>
+
+      <section class="web-status-grid" id="webStatusGrid"></section>
+
+      <section class="web-cards">
+        <article class="web-card">
+          <div class="web-card-ic">🏠</div>
+          <h3>Editar Página Principal en vivo</h3>
+          <p>Modifica interactivamente la portada, precio mensual, días de clase, horarios por grupo, Yape/Plin, imagen de tienda, próximos torneos, resultados y galería de fotos.</p>
+          <a class="btn btn-block" href="index.html?editar=1">✏️ Abrir editor en Inicio</a>
+        </article>
+        <article class="web-card">
+          <div class="web-card-ic">🛍️</div>
+          <h3>Editar Tienda y Recomendador en vivo</h3>
+          <p>Agrega o edita productos, sube fotos reales (optimizadas automáticamente a WebP), cambia precios por talla, colores, guía de tallas y recomendaciones por nivel.</p>
+          <a class="btn btn-block" href="tienda.html?editar=1">🛍️ Abrir editor en Tienda</a>
+        </article>
+      </section>
+
+      <section class="web-panels">
+        <!-- Historial de respaldos automáticos -->
+        <article class="web-box">
+          <div class="web-box-head">
+            <h3>⏪ Respaldos automáticos de la página</h3>
+            <button type="button" class="btn btn-sm btn-ghost2" id="webRefreshHist">Actualizar</button>
+          </div>
+          <p class="hint">Cada vez que guardas cambios en la web, la base de datos guarda una copia anterior por si necesitas volver atrás.</p>
+          <div class="web-hist" id="webHistList"></div>
+        </article>
+
+        <!-- Seguridad de la cuenta única -->
+        <article class="web-box">
+          <div class="web-box-head">
+            <h3 id="webPassTitulo">🔐 Cambiar usuario y contraseña privada</h3>
+          </div>
+          <p class="hint" id="webPassHint">Esta es tu única clave privada para entrar a Alumnos y al Editor Web (se guarda cifrada con PBKDF2-SHA256 en D1).</p>
+          <form id="webPassForm" class="web-pass-form">
+            <label>Usuario privado<input name="nuevoUsuario" id="webNewUser" type="text" minlength="3" maxlength="40" required></label>
+            <label>Contraseña actual<input name="passwordActual" type="password" autocomplete="current-password" required></label>
+            <label>Nueva contraseña (mín. 8 caracteres)<input name="nuevaPassword" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+            <label>Repite la nueva contraseña<input name="nuevaPassword2" type="password" minlength="8" maxlength="72" autocomplete="new-password" required></label>
+            <small id="webPassErr" class="danger"></small>
+            <button type="submit" class="btn btn-sm" id="webPassBtn">Guardar nuevas credenciales</button>
+          </form>
+        </article>
+      </section>
+    </main>
+  </section>
+
+</div>
+
+<!-- Formulario alumno -->
+<dialog class="dlg" id="dlgAlumno">
+  <form id="fAlumno" method="dialog">
+    <div class="dlg-head"><h2 id="fTitulo">Nuevo alumno</h2><button type="button" class="x" data-close>×</button></div>
+    <div class="dlg-body fgrid">
+      <label class="full">Nombre del alumno *<input name="nombre" required autocomplete="off"></label>
+      <label>Apoderado (si es menor)<input name="apoderado" autocomplete="off"></label>
+      <label>WhatsApp *<input name="whatsapp" type="tel" inputmode="tel" placeholder="987 654 321" required></label>
+      <label>Edad<input name="edad" type="number" min="2" max="99"></label>
+      <label>Grupo<select name="grupo" id="selGrupo"></select></label>
+      <label>Cinturón<select name="cinturon" id="selCinturon"></select></label>
+      <label>Mensualidad (S/)<input name="monto" type="number" min="0" step="1"></label>
+      <label>Fecha de inscripción<input name="inicio" type="date" required></label>
+      <label>Próximo vencimiento *<input name="vence" type="date" required></label>
+      <label class="full">Notas<textarea name="notas" rows="2" placeholder="Talla de karategi, alergias, descuento…"></textarea></label>
+      <label class="chk full"><input type="checkbox" name="activo" checked> Alumno activo (desmarca si se retiró)</label>
+      <div class="full pagos" id="fPagos"></div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn btn-ghost2" data-close>Cancelar</button><button class="btn" value="ok">Guardar</button></div>
+  </form>
+</dialog>
+
+<!-- Ajustes de avisos y respaldos -->
+<dialog class="dlg" id="dlgCfg">
+  <form id="fCfg" method="dialog">
+    <div class="dlg-head"><h2>Ajustes de alumnos y avisos</h2><button type="button" class="x" data-close>×</button></div>
+    <div class="dlg-body">
+      <h3>Avisos por WhatsApp</h3>
+      <div class="fgrid">
+        <label>Avisar con cuántos días de anticipación<input name="dias" type="number" min="0" max="15"></label>
+        <label>Mensualidad por defecto (S/)<input name="monto" type="number" min="0"></label>
+      </div>
+      <label>Mensaje: mensualidad por vencer<textarea name="msgPorVencer" rows="5"></textarea></label>
+      <label>Mensaje: mensualidad vencida<textarea name="msgVencido" rows="5"></textarea></label>
+      <p class="hint">Puedes usar: <code>{contacto}</code> <code>{alumno}</code> <code>{monto}</code> <code>{fecha}</code> <code>{cuando}</code> <code>{club}</code> <code>{yape}</code> <code>{dias_clase}</code> · <button type="button" class="link" id="btnMsgReset">restaurar mensajes</button></p>
+
+      <h3>Exportar e importar</h3>
+      <div class="bk">
+        <button type="button" class="btn btn-sm" id="btnExportJson">💾 Descargar respaldo (.json)</button>
+        <label class="btn btn-sm btn-ghost2 file">📂 Importar copia (.json)<input type="file" id="fileImport" accept=".json,application/json" hidden></label>
+        <button type="button" class="btn btn-sm btn-ghost2" id="btnCsv">📊 Exportar a Excel</button>
+      </div>
+      <p class="hint">También puedes importar copias cifradas antiguas del panel local anterior.</p>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn btn-ghost2" data-close>Cerrar</button><button class="btn" value="ok">Guardar ajustes</button></div>
+  </form>
+</dialog>
+
+<!-- Diálogo solo si se importa una copia cifrada del panel local antiguo -->
+<dialog class="dlg" id="dlgRestore">
+  <div class="dlg-head"><h2>Importar copia cifrada antigua</h2><button type="button" class="x" data-close>×</button></div>
+  <div class="dlg-body">
+    <p id="restInfo" class="hint"></p>
+    <label>Contraseña con la que se hizo esa copia<input id="restPass" type="password" autocomplete="off" maxlength="64"></label>
+    <small id="restErr" style="color:#f87171"></small>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn btn-ghost2" data-close>Cancelar</button><button type="button" class="btn" id="restGo">Importar a la nube</button></div>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="js/datos.js"></script>
+<script src="js/paneldekarate.js"></script>
+</body>
+</html>
