@@ -8,14 +8,12 @@
     "directory": "./",
     "binding": "ASSETS",
     "run_worker_first": ["/api/*", "/datos", "/datos/*"]
-  }
-  // Cuando crees tu base de datos D1 en Cloudflare ("karate-tarma-db"),
-  // descomenta este bloque y pega tu database_id real:
-  // ,"d1_databases": [
-  //   {
-  //     "binding": "DB",
-  //     "database_name": "karate-tarma-db",
-  //     "database_id": "PEGA_AQUI_TU_DATABASE_ID"
-  //   }
-  // ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "karate-tarma-db",
+      "database_id": "f21dc9f1-fb09-410f-9485-27778f6f8c50"
+    }
+  ]
 }
