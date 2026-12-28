@@ -63,8 +63,8 @@ export const DATOS_POR_DEFECTO = {
     matricula: 0,
     dias: ["Lunes", "Miércoles", "Viernes"],
     horarios: [
-      { grupo: "1er. Turno", edad: "Principiantes y avanzados · 7 años a más", hora: "9:00 – 10:00 am" },
-      { grupo: "2do. Turno", edad: "Principiantes y avanzados · 5 a 7 años", hora: "4:00 – 5:00 pm" },
+      { grupo: "1er. Turno", edad: "Principiantes · 7 años a más", hora: "9:00 – 10:00 am" },
+      { grupo: "2do. Turno", edad: "Principiantes · 5 a 7 años", hora: "4:00 – 5:00 pm" },
       { grupo: "3er. Turno", edad: "Principiantes y avanzados · 7 años a más", hora: "5:00 – 6:00 pm" },
       { grupo: "4to. Turno", edad: "Principiantes y avanzados · 7 años a más", hora: "6:00 – 7:00 pm" },
       { grupo: "5to. Turno", edad: "Principiantes y avanzados · 7 años a más", hora: "7:00 – 8:00 pm" }
@@ -83,7 +83,7 @@ export const DATOS_POR_DEFECTO = {
     titulo: "Ficha de matrícula",
     descripcion: "Completa los datos, elige tu turno y envíalos por WhatsApp. Te confirmamos tu vacante y fecha de inicio (4 u 11 de enero).",
     experiencias: ["Principiante (nunca he practicado)", "Ya practiqué antes", "Avanzado / cinturón de color"],
-    comentarioPlaceholder: "Alergias, lesiones, consultas…",
+    comentarioPlaceholder: "Algo extra para tener en cuenta…",
     botonTexto: "Enviar ficha por WhatsApp"
   },
 

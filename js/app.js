@@ -107,7 +107,7 @@
     $("#fichaGrupo").innerHTML = C.horarios.map((h) => `<option>${esc(h.grupo)} (${esc(h.hora)} · ${esc(h.edad)})</option>`).join("");
     const exps = Array.isArray(F.experiencias) && F.experiencias.length ? F.experiencias : ["Nunca he practicado", "Ya practiqué antes", "Tengo cinturón de color"];
     if ($("#fichaExp")) $("#fichaExp").innerHTML = exps.map((x) => `<option>${esc(x)}</option>`).join("");
-    if ($("#fichaComentario")) $("#fichaComentario").placeholder = F.comentarioPlaceholder || "Alergias, lesiones, consultas…";
+    if ($("#fichaComentario")) $("#fichaComentario").placeholder = F.comentarioPlaceholder || "Algo extra para tener en cuenta…";
     if ($("#fichaBtn")) $("#fichaBtn").textContent = F.botonTexto || "Enviar ficha por WhatsApp";
 
     // ---------- torneos ----------

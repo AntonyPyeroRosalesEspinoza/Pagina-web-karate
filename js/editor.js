@@ -628,7 +628,7 @@
        <label>Descripción / indicaciones<textarea name="descripcion" rows="2" maxlength="220">${esc(F.descripcion || "")}</textarea></label>
        <label>Opciones del campo «Experiencia» (una por línea)<textarea name="experiencias" rows="4">${esc((F.experiencias || []).join("\n"))}</textarea></label>
        <div class="ed-grid2">
-         <label>Texto de ayuda en Comentario<input type="text" name="comentarioPlaceholder" value="${esc(F.comentarioPlaceholder || "Alergias, lesiones, consultas…")}" maxlength="100"></label>
+         <label>Texto de ayuda en Comentario<input type="text" name="comentarioPlaceholder" value="${esc(F.comentarioPlaceholder || "Algo extra para tener en cuenta…")}" maxlength="100"></label>
          <label>Texto del botón enviar<input type="text" name="botonTexto" value="${esc(F.botonTexto || "Enviar ficha por WhatsApp")}" maxlength="60"></label>
        </div>`
     );
