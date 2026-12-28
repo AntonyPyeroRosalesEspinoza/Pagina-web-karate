@@ -215,3 +215,33 @@ body.pn-locked .pn-switch,body.pn-locked .pn-nav-act{visibility:hidden;pointer-e
 .b-wa{background:#1f9d55}.b-wa:hover{background:#25b863}
 .b-pay{background:#2c2c36}.b-pay:hover{background:#3a3a46}
 .b-ic{background:#222228}.b-ic:hover{background:#2e2e36}
+
+/* ===== Resumen de turnos por mes ===== */
+.res-box{background:#15151a;border:1px solid #2b2924;border-radius:18px;margin-bottom:1.1rem;overflow:hidden}
+.res-sum{
+  display:flex;align-items:center;justify-content:space-between;gap:.8rem;
+  padding:.85rem 1.1rem;cursor:pointer;font-weight:800;color:var(--gold2);list-style:none
+}
+.res-sum::-webkit-details-marker{display:none}
+.res-sum small{color:#a8a49a;font-weight:700;text-transform:capitalize}
+.res-body{padding:0 1.1rem 1.1rem;border-top:1px solid #25242b}
+.res-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.7rem;padding:.85rem 0}
+.res-nav{display:flex;align-items:center;gap:.4rem}
+.res-nav input[type="month"]{
+  padding:.42rem .7rem;border-radius:10px;border:1px solid #35343f;background:#0e0e12;color:#fff;font:inherit;font-weight:700
+}
+.res-tbl-wrap{overflow-x:auto}
+.res-tbl{width:100%;border-collapse:collapse;font-size:.88rem;min-width:640px}
+.res-tbl th,.res-tbl td{padding:.6rem .7rem;text-align:left;border-bottom:1px solid #24232a}
+.res-tbl th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:#8e8a81;font-weight:800}
+.res-tbl td.num,.res-tbl th.num{text-align:right;white-space:nowrap}
+.res-tbl tbody tr.res-row{cursor:pointer;transition:background .15s}
+.res-tbl tbody tr.res-row:hover{background:#1d1c22}
+.res-tbl tbody tr.res-row.on{background:#251f11}
+.res-tbl td b.turno-nom{display:block;color:#f3efe6}
+.res-tbl td small.turno-hr{color:#9a968d;font-size:.78rem}
+.res-tbl td.c-ok{color:#4ade80;font-weight:800}
+.res-tbl td.c-warn{color:#fbbf24;font-weight:700}
+.res-tbl td.c-gold{color:var(--gold2);font-weight:800}
+.res-tbl tfoot td{border-top:2px solid rgba(212,175,55,.4);border-bottom:0;font-weight:900;background:#111115;color:#fff}
+.web-hero-act{display:flex;gap:.5rem;flex-wrap:wrap}

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; frame-src https://www.openstreetmap.org; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
-  <title>Karate Tarma – Matrícula y clases</title>
-  <meta name="description" content="Academia de karate en Tarma, Junín. Matrícula abierta: clases lunes, miércoles y viernes por S/ 80 al mes.">
+  <title>Club Hayashi Tarma – Karate Shito Ryu</title>
+  <meta name="description" content="Club Hayashi Tarma – Clases vacacionales de karate Shito Ryu. Terminal Terrestre 2do. Piso, Av. Vienrich N° 647, Tarma.">
   <meta name="theme-color" content="#09090a">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23d4af37'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='%23111'%3E空%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -76,7 +76,7 @@
           <p class="plan-note" id="notaClases"></p>
         </div>
         <div class="plan-side rv" id="planSide">
-          <h3 id="tituloHorarios">Horarios por grupo</h3>
+          <h3 id="tituloHorarios">Horarios por turno</h3>
           <div class="hours" id="horarios"></div>
           <div class="pay" id="payBox">
             <b id="tituloPagos">Formas de pago</b>
@@ -90,13 +90,13 @@
         <div class="sec-head-ed" id="fichaHead">
           <h3 id="fichaTitulo">Ficha de matrícula</h3>
         </div>
-        <p id="fichaDesc">Completa los datos y envíalos por WhatsApp. Te confirmamos el grupo y la fecha de inicio.</p>
+        <p id="fichaDesc">Completa los datos, elige tu turno y envíalos por WhatsApp.</p>
         <div class="fgrid">
           <label>Nombre del alumno *<input name="alumno" required autocomplete="off" maxlength="80"></label>
           <label>Edad *<input name="edad" type="number" min="3" max="99" required></label>
           <label>Apoderado (si es menor)<input name="apoderado" autocomplete="off" maxlength="80"></label>
           <label>Celular *<input name="celular" type="tel" inputmode="tel" required maxlength="15" placeholder="987 654 321"></label>
-          <label>Grupo<select name="grupo" id="fichaGrupo"></select></label>
+          <label>Turno<select name="grupo" id="fichaGrupo"></select></label>
           <label>Experiencia<select name="exp" id="fichaExp"><option>Nunca he practicado</option><option>Ya practiqué antes</option><option>Tengo cinturón de color</option></select></label>
           <label class="full">Comentario<textarea name="comentario" id="fichaComentario" rows="2" maxlength="300" placeholder="Alergias, lesiones, consultas…"></textarea></label>
           <div class="full"><button class="btn btn-block" id="fichaBtn" type="submit">Enviar ficha por WhatsApp</button></div>

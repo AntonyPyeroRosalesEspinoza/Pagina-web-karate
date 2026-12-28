@@ -652,11 +652,11 @@
   function modalHorario(idx = null) {
     const h = idx !== null ? D.clases.horarios[idx] : { grupo: "", edad: "", hora: "" };
     const dlg = crearDialogo(
-      idx !== null ? "Editar grupo y horario" : "Agregar nuevo grupo y horario",
-      `<label>Nombre del grupo<input type="text" name="grupo" value="${esc(h.grupo)}" required placeholder="Ej. Competencia o Infantil" maxlength="40"></label>
+      idx !== null ? "Editar turno y horario" : "Agregar nuevo turno y horario",
+      `<label>Nombre del turno<input type="text" name="grupo" value="${esc(h.grupo)}" required placeholder="Ej. 1er. Turno o 6to. Turno" maxlength="40"></label>
        <div class="ed-grid2">
-         <label>Edades / nivel<input type="text" name="edad" value="${esc(h.edad)}" required placeholder="Ej. 5 – 11 años" maxlength="40"></label>
-         <label>Horario<input type="text" name="hora" value="${esc(h.hora)}" required placeholder="Ej. 4:00 – 5:00 pm" maxlength="40"></label>
+         <label>Nivel / edades<input type="text" name="edad" value="${esc(h.edad)}" required placeholder="Ej. Principiantes y avanzados · 7 años a más" maxlength="70"></label>
+         <label>Horario<input type="text" name="hora" value="${esc(h.hora)}" required placeholder="Ej. 9:00 – 10:00 am" maxlength="40"></label>
        </div>`
     );
     $("#edModalForm").onsubmit = (e) => {
@@ -1320,7 +1320,7 @@
       const addG = document.createElement("button");
       addG.type = "button";
       addG.className = "ed-add-box ed-inj";
-      addG.textContent = "+ Agregar grupo / horario";
+      addG.textContent = "+ Agregar turno / horario";
       addG.onclick = () => modalHorario(null);
       horWrap.appendChild(addG);
     }

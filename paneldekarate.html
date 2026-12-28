@@ -65,11 +65,30 @@
 
       <section class="kpis" id="kpis"></section>
 
+      <!-- Resumen de turnos por mes -->
+      <details class="res-box" id="resBox" open>
+        <summary class="res-sum">
+          <span>📊 Resumen de turnos por mes</span>
+          <small id="resMesLabel"></small>
+        </summary>
+        <div class="res-body">
+          <div class="res-bar">
+            <div class="res-nav">
+              <button type="button" class="btn btn-sm btn-ghost2" id="resMesPrev" title="Mes anterior">←</button>
+              <input type="month" id="resMes" aria-label="Seleccionar mes">
+              <button type="button" class="btn btn-sm btn-ghost2" id="resMesNext" title="Mes siguiente">→</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-ghost2" id="resExportCsv">📊 Excel resumen del mes</button>
+          </div>
+          <div class="res-tbl-wrap" id="resTabla"></div>
+        </div>
+      </details>
+
       <section class="toolbar">
-        <input type="search" id="q" placeholder="🔎 Buscar alumno, apoderado o número">
+        <input type="search" id="q" placeholder="🔎 Buscar alumno, apoderado, número o turno">
         <button class="btn" id="btnNuevo">+ Nuevo alumno</button>
       </section>
-      <nav class="gtabs" id="gchips" aria-label="Catálogo por grupo"></nav>
+      <nav class="gtabs" id="gchips" aria-label="Catálogo por turno"></nav>
       <div class="fchips" id="fchips"></div>
 
       <section class="lista" id="lista"></section>
@@ -83,9 +102,10 @@
         <div>
           <span class="sec-badge sec-badge-web">Sesión privada activa</span>
           <h2>Hola, <span id="webUsuarioNombre">sensei</span></h2>
-          <p class="web-sub">Edita textos, precios, días, horarios, torneos, fotos y tienda en vivo. Todo se publica al instante.</p>
+          <p class="web-sub">Edita textos, precios, días, turnos, torneos, fotos y tienda en vivo. Todo se publica al instante.</p>
         </div>
         <div class="web-hero-act">
+          <button type="button" class="btn btn-sm" id="webApplyClubBtn" title="Actualiza en la base de datos el nombre Club Hayashi Tarma, dirección, teléfono 993 302 113 y los 5 turnos (conservando tus fotos y productos)">🔄 Aplicar datos Club Hayashi</button>
           <button type="button" class="btn btn-sm btn-ghost2" id="webLogoutBtn">🔒 Cerrar sesión</button>
         </div>
       </section>
@@ -148,7 +168,7 @@
       <label>Apoderado (si es menor)<input name="apoderado" autocomplete="off"></label>
       <label>WhatsApp *<input name="whatsapp" type="tel" inputmode="tel" placeholder="987 654 321" required></label>
       <label>Edad<input name="edad" type="number" min="2" max="99"></label>
-      <label>Grupo<select name="grupo" id="selGrupo"></select></label>
+      <label>Turno<select name="grupo" id="selGrupo"></select></label>
       <label>Cinturón<select name="cinturon" id="selCinturon"></select></label>
       <label>Mensualidad (S/)<input name="monto" type="number" min="0" step="1"></label>
       <label>Fecha de inscripción<input name="inicio" type="date" required></label>

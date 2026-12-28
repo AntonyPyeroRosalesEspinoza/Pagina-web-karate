@@ -1,11 +1,11 @@
-/* Datos iniciales de respaldo para la base de datos D1.
+/* Datos oficiales iniciales del Club Hayashi Tarma para la base de datos D1.
    Se usa como plantilla base si la tabla `contenido` aún está vacía
    y para completar campos nuevos de forma segura. */
 
 export const DATOS_POR_DEFECTO = {
   club: {
-    nombre: "Karate Dojo Tarma",
-    lema: "Disciplina, respeto y espíritu de superación",
+    nombre: "Club Hayashi Tarma",
+    lema: "Karate Shito Ryu · Afiliado a FDPK, AISRK y RENADE · Instructor Principal: Néstor Rosales Pulla (5to. Dan AISRK · 3er. Dan FPK)",
     ciudad: "Tarma, Junín – Perú",
     logoTexto: "空",
     logoImg: "",
@@ -35,52 +35,54 @@ export const DATOS_POR_DEFECTO = {
   contacto: {
     eyebrow: "Hablemos",
     titulo: "Contacto",
-    whatsapp: "51900000000",
-    telefono: "+51 900 000 000",
-    yape: "900 000 000",
-    email: "contacto@karatetarma.pe",
-    direccion: "Jr. Lima 123, Tarma (referencia del local)",
-    lugarMapa: "Tarma, Junín",
+    whatsapp: "51993302113",
+    telefono: "+51 993 302 113",
+    yape: "993 302 113",
+    email: "contacto@clubhayashitarma.pe",
+    direccion: "Terminal Terrestre 2do. Piso, Av. Vienrich N° 647, Tarma · Inscripciones también en Jr. Huancavelica 192",
+    lugarMapa: "Terminal Terrestre, Av. Vienrich N° 647 – Tarma",
     facebook: "https://facebook.com/",
     instagram: "https://instagram.com/",
     tiktok: "https://tiktok.com/",
-    mapa: { lat: -11.4189, lon: -75.6903 }
+    mapa: { lat: -11.42059, lon: -75.6933 }
   },
 
   clases: {
-    portadaEtiqueta: "Matrícula",
+    portadaEtiqueta: "Clases Vacacionales 2027",
     portadaTitulo: "Entrena con nosotros",
     portadaBoton: "Matricúlate",
     portadaImg: "",
     portadaPublicId: "",
-    subtituloSeccion: "Matrícula",
-    tituloSeccion: "Una mensualidad, todo incluido",
+    subtituloSeccion: "Clases Vacacionales de Karate 2027",
+    tituloSeccion: "Inicio: 4 y 11 de enero",
     etiquetaPlan: "Mensualidad",
-    tituloHorarios: "Horarios por grupo",
-    tituloPagos: "Formas de pago",
-    pagoEfectivo: "Efectivo en el dojo",
+    tituloHorarios: "Horarios por turno",
+    tituloPagos: "Formas de pago e inscripciones",
+    pagoEfectivo: "Terminal Terrestre 2do. Piso (Av. Vienrich N° 647) y Jr. Huancavelica 192",
     precio: 80,
     matricula: 0,
     dias: ["Lunes", "Miércoles", "Viernes"],
     horarios: [
-      { grupo: "Niños", edad: "5 – 11 años", hora: "4:00 – 5:00 pm" },
-      { grupo: "Jóvenes", edad: "12 – 17 años", hora: "5:00 – 6:00 pm" },
-      { grupo: "Adultos", edad: "18+ años", hora: "6:00 – 7:30 pm" }
+      { grupo: "1er. Turno", edad: "Principiantes y avanzados · 7 años a más", hora: "9:00 – 10:00 am" },
+      { grupo: "2do. Turno", edad: "Principiantes y avanzados · 5 a 7 años", hora: "4:00 – 5:00 pm" },
+      { grupo: "3er. Turno", edad: "Principiantes y avanzados · 7 años a más", hora: "5:00 – 6:00 pm" },
+      { grupo: "4to. Turno", edad: "Principiantes y avanzados · 7 años a más", hora: "6:00 – 7:00 pm" },
+      { grupo: "5to. Turno", edad: "Principiantes y avanzados · 7 años a más", hora: "7:00 – 8:00 pm" }
     ],
     incluye: [
-      "12 clases al mes (3 por semana)",
-      "Kata, kumite y defensa personal",
-      "Exámenes de cinturón",
-      "Preparación para torneos",
-      "Grupo según edad y nivel"
+      "Kihon, Kata y Kumite (Karate Shito Ryu)",
+      "Defensa personal · Damas y varones",
+      "Instructor Principal: Néstor Rosales Pulla (5to. Dan AISRK · 3er. Dan FPK)",
+      "Afiliado a FDPK, AISRK y RENADE",
+      "Inicio de clases: 4 y 11 de enero"
     ],
-    nota: "El pago es mensual y se renueva cada mes desde tu fecha de inscripción."
+    nota: "Inscripciones en Terminal Terrestre 2do. Piso (Av. Vienrich N° 647) y en Jr. Huancavelica 192."
   },
 
   ficha: {
     titulo: "Ficha de matrícula",
-    descripcion: "Completa los datos y envíalos por WhatsApp. Te confirmamos el grupo y la fecha de inicio.",
-    experiencias: ["Nunca he practicado", "Ya practiqué antes", "Tengo cinturón de color"],
+    descripcion: "Completa los datos, elige tu turno y envíalos por WhatsApp. Te confirmamos tu vacante y fecha de inicio (4 u 11 de enero).",
+    experiencias: ["Principiante (nunca he practicado)", "Ya practiqué antes", "Avanzado / cinturón de color"],
     comentarioPlaceholder: "Alergias, lesiones, consultas…",
     botonTexto: "Enviar ficha por WhatsApp"
   },

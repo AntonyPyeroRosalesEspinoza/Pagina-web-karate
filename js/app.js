@@ -104,7 +104,7 @@
     // ---------- ficha de matrícula ----------
     if ($("#fichaTitulo")) $("#fichaTitulo").textContent = F.titulo || "Ficha de matrícula";
     if ($("#fichaDesc")) $("#fichaDesc").textContent = F.descripcion || "";
-    $("#fichaGrupo").innerHTML = C.horarios.map((h) => `<option>${esc(h.grupo)} (${esc(h.edad)})</option>`).join("");
+    $("#fichaGrupo").innerHTML = C.horarios.map((h) => `<option>${esc(h.grupo)} (${esc(h.hora)} · ${esc(h.edad)})</option>`).join("");
     const exps = Array.isArray(F.experiencias) && F.experiencias.length ? F.experiencias : ["Nunca he practicado", "Ya practiqué antes", "Tengo cinturón de color"];
     if ($("#fichaExp")) $("#fichaExp").innerHTML = exps.map((x) => `<option>${esc(x)}</option>`).join("");
     if ($("#fichaComentario")) $("#fichaComentario").placeholder = F.comentarioPlaceholder || "Alergias, lesiones, consultas…";
@@ -200,7 +200,7 @@
       `• Edad: ${g("edad")} años`,
       g("apoderado") ? `• Apoderado: ${g("apoderado")}` : null,
       `• Celular: ${g("celular")}`,
-      `• Grupo: ${g("grupo")}`,
+      `• Turno: ${g("grupo")}`,
       `• Experiencia: ${g("exp")}`,
       g("comentario") ? `• Comentario: ${g("comentario")}` : null,
       "",

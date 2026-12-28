@@ -82,6 +82,7 @@
   let cfg = { ...CFG0 };
   let filtro = "todos";
   let grupoSel = "todos";
+  let mesResumen = hoy().slice(0, 7);
   let apartado = location.hash === "#web" ? "web" : "alumnos";
   let colaGuardado = Promise.resolve();
 
@@ -167,7 +168,9 @@
         pnLogo.classList.remove("has-img");
       }
     }
-    $("#selGrupo").innerHTML = `<option value="">—</option>` + D.clases.horarios.map((h) => `<option>${esc(h.grupo)}</option>`).join("");
+    $("#selGrupo").innerHTML =
+      `<option value="">— Sin turno —</option>` +
+      D.clases.horarios.map((h) => `<option value="${esc(h.grupo)}">${esc(h.grupo)} (${esc(h.hora)})</option>`).join("");
 
     // 2. Alumnos y configuración de avisos desde D1
     setSync("Sincronizando…", "saving");
@@ -225,34 +228,131 @@
     return tpl.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
   }
 
-  const ALIAS = {
-    juvenil: "Jóvenes",
-    jovenes: "Jóvenes",
-    jóvenes: "Jóvenes",
-    joven: "Jóvenes",
-    nino: "Niños",
-    niño: "Niños",
-    niños: "Niños",
-    ninos: "Niños",
-    adulto: "Adultos",
-    adultos: "Adultos"
-  };
-  const ICO_G = { Niños: "🧒", Jóvenes: "🧑", Adultos: "🧔" };
-  function gruposActuales() {
+  const ICO_T = ["🕘", "🕓", "🕔", "🕕", "🕖", "🕗"];
+  function iconoTurno(nombre, idx) {
+    if (/1er/i.test(nombre)) return "🕘";
+    if (/2do/i.test(nombre)) return "🕓";
+    if (/3er/i.test(nombre)) return "🕔";
+    if (/4to/i.test(nombre)) return "🕕";
+    if (/5to/i.test(nombre)) return "🕖";
+    return ICO_T[idx % ICO_T.length] || "🥋";
+  }
+  function turnosActuales() {
     return (D.clases.horarios || []).map((h) => h.grupo);
   }
-  function grupoDe(a) {
-    const GRUPOS = gruposActuales();
-    const g = String(a.grupo || "").trim();
-    if (GRUPOS.includes(g)) return g;
-    const al = ALIAS[g.toLowerCase()];
-    if (al && GRUPOS.includes(al)) return al;
-    const e = +a.edad;
-    if (e) {
-      const n = e < 12 ? "Niños" : e < 18 ? "Jóvenes" : "Adultos";
-      if (GRUPOS.includes(n)) return n;
-    }
-    return "Sin grupo";
+  function turnoDe(a) {
+    const TURNOS = turnosActuales();
+    const t = String(a.turno || a.grupo || "").trim();
+    if (TURNOS.includes(t)) return t;
+    const match = TURNOS.find((x) => x.toLowerCase() === t.toLowerCase());
+    if (match) return match;
+    return "Sin turno";
+  }
+
+  function nombreMesBonito(ym) {
+    const [y, m] = String(ym || hoy().slice(0, 7)).split("-").map(Number);
+    return `${MES[(m || 1) - 1] || ""} ${y || ""}`.trim();
+  }
+
+  function calcularResumenMensual(ym) {
+    const TURNOS = turnosActuales();
+    const mapa = new Map();
+    const crearFila = (nombre) => {
+      const hz = (D.clases.horarios || []).find((h) => h.grupo === nombre);
+      return {
+        turno: nombre,
+        hora: hz ? hz.hora : "",
+        activos: 0,
+        inscritosMes: 0,
+        pagaronMes: 0,
+        pendientes: 0,
+        cobradoMes: 0,
+        esperadoMes: 0
+      };
+    };
+    TURNOS.forEach((t) => mapa.set(t, crearFila(t)));
+
+    alumnos.forEach((a) => {
+      const t = turnoDe(a);
+      if (!mapa.has(t)) mapa.set(t, crearFila(t));
+      const f = mapa.get(t);
+      const e = estadoAlumno(a);
+      if (e !== "inactivo") {
+        f.activos++;
+        f.esperadoMes += +a.monto || 0;
+        if (e === "vencido" || e === "porvencer") f.pendientes++;
+      }
+      if (String(a.inicio || "").slice(0, 7) === ym) f.inscritosMes++;
+      const pagosMes = (a.pagos || []).filter((p) => String(p.fecha || "").slice(0, 7) === ym);
+      if (pagosMes.length) {
+        f.pagaronMes++;
+        f.cobradoMes += pagosMes.reduce((s, p) => s + (+p.monto || 0), 0);
+      }
+    });
+
+    const filas = [...mapa.values()].filter((f) => f.turno !== "Sin turno" || f.activos || f.pagaronMes || f.inscritosMes);
+    const total = filas.reduce(
+      (acc, f) => ({
+        activos: acc.activos + f.activos,
+        inscritosMes: acc.inscritosMes + f.inscritosMes,
+        pagaronMes: acc.pagaronMes + f.pagaronMes,
+        pendientes: acc.pendientes + f.pendientes,
+        cobradoMes: acc.cobradoMes + f.cobradoMes,
+        esperadoMes: acc.esperadoMes + f.esperadoMes
+      }),
+      { activos: 0, inscritosMes: 0, pagaronMes: 0, pendientes: 0, cobradoMes: 0, esperadoMes: 0 }
+    );
+    return { filas, total };
+  }
+
+  function renderResumenMensual() {
+    const inp = $("#resMes");
+    if (inp && inp.value !== mesResumen) inp.value = mesResumen;
+    const lbl = $("#resMesLabel");
+    if (lbl) lbl.textContent = nombreMesBonito(mesResumen);
+
+    const { filas, total } = calcularResumenMensual(mesResumen);
+    const box = $("#resTabla");
+    if (!box) return;
+    box.innerHTML = `<table class="res-tbl">
+      <thead>
+        <tr>
+          <th>Turno</th>
+          <th class="num">Activos</th>
+          <th class="num">Nuevos mes</th>
+          <th class="num">Pagaron</th>
+          <th class="num">Por vencer / Venc.</th>
+          <th class="num">Cobrado (${esc(nombreMesBonito(mesResumen))})</th>
+          <th class="num">Esperado / mes</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${filas
+          .map(
+            (f) => `<tr class="res-row${grupoSel === f.turno ? " on" : ""}" data-res-turno="${esc(f.turno)}" title="Clic para filtrar alumnos de ${esc(f.turno)}">
+              <td><b class="turno-nom">${esc(f.turno)}</b>${f.hora ? `<small class="turno-hr">${esc(f.hora)}</small>` : ""}</td>
+              <td class="num">${f.activos}</td>
+              <td class="num">${f.inscritosMes}</td>
+              <td class="num c-ok">${f.pagaronMes}</td>
+              <td class="num${f.pendientes ? " c-warn" : ""}">${f.pendientes}</td>
+              <td class="num c-ok">${sol(f.cobradoMes)}</td>
+              <td class="num c-gold">${sol(f.esperadoMes)}</td>
+            </tr>`
+          )
+          .join("")}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td>Total del mes</td>
+          <td class="num">${total.activos}</td>
+          <td class="num">${total.inscritosMes}</td>
+          <td class="num">${total.pagaronMes}</td>
+          <td class="num">${total.pendientes}</td>
+          <td class="num">${sol(total.cobradoMes)}</td>
+          <td class="num">${sol(total.esperadoMes)}</td>
+        </tr>
+      </tfoot>
+    </table>`;
   }
 
   const CABECERA = `<div class="row row-head" aria-hidden="true"><div>Alumno</div><div>WhatsApp</div><div>Vence</div><div>Estado</div><div>Monto</div><div>Acciones</div></div>`;
@@ -287,9 +387,9 @@
 
   function renderAlumnos() {
     if (!ses.autenticado) return;
-    const GRUPOS = gruposActuales();
+    const TURNOS = turnosActuales();
     const q = $("#q").value.trim().toLowerCase();
-    const enGrupo = (a) => grupoSel === "todos" || grupoDe(a) === grupoSel;
+    const enTurno = (a) => grupoSel === "todos" || turnoDe(a) === grupoSel;
 
     const tot = { activos: 0, porvencer: 0, vencido: 0 };
     alumnos.forEach((a) => {
@@ -309,20 +409,22 @@
       <button class="kpi k-bad" data-f="vencido"><b>${tot.vencido}</b><span>Vencidos</span></button>
       <div class="kpi k-ok"><b>${sol(cobrado)}</b><span>Cobrado en ${MES[new Date().getMonth()]}</span></div>`;
 
+    renderResumenMensual();
+
     const cg = { todos: 0 };
     alumnos.forEach((a) => {
       if (estadoAlumno(a) === "inactivo") return;
-      const g = grupoDe(a);
+      const g = turnoDe(a);
       cg[g] = (cg[g] || 0) + 1;
       cg.todos++;
     });
-    const tabs = [["todos", "Todos", "👥"], ...GRUPOS.map((g) => [g, g, ICO_G[g] || "🥋"]), ...(cg["Sin grupo"] ? [["Sin grupo", "Sin grupo", "❔"]] : [])];
+    const tabs = [["todos", "Todos", "👥"], ...TURNOS.map((g, i) => [g, g, iconoTurno(g, i)]), ...(cg["Sin turno"] ? [["Sin turno", "Sin turno", "❔"]] : [])];
     $("#gchips").innerHTML = tabs
       .map(([k, t, i]) => `<button class="gtab${grupoSel === k ? " on" : ""}" data-g="${esc(k)}"><span class="gi">${i}</span><span class="gt">${esc(t)}</span><b>${cg[k] || 0}</b></button>`)
       .join("");
 
     const cnt = { todos: 0, porvencer: 0, vencido: 0, aldia: 0, inactivo: 0 };
-    alumnos.filter(enGrupo).forEach((a) => {
+    alumnos.filter(enTurno).forEach((a) => {
       const e = estadoAlumno(a);
       cnt[e]++;
       if (e !== "inactivo") cnt.todos++;
@@ -340,23 +442,23 @@
     const lista = alumnos
       .filter((a) => {
         const e = estadoAlumno(a);
-        if (!enGrupo(a)) return false;
+        if (!enTurno(a)) return false;
         if (filtro === "todos" ? e === "inactivo" : e !== filtro) return false;
-        return !q || [a.nombre, a.apoderado, a.whatsapp, a.grupo].join(" ").toLowerCase().includes(q);
+        return !q || [a.nombre, a.apoderado, a.whatsapp, turnoDe(a)].join(" ").toLowerCase().includes(q);
       })
       .sort((a, b) => orden[estadoAlumno(a)] - orden[estadoAlumno(b)] || a.vence.localeCompare(b.vence) || a.nombre.localeCompare(b.nombre));
 
     let html;
     if (!lista.length) {
-      html = `<div class="empty-st">${alumnos.length ? "<b>Nadie en esta lista</b>Prueba con otro grupo, filtro o búsqueda." : "<b>Aún no hay alumnos</b>Toca «+ Nuevo alumno» para registrar el primero."}</div>`;
+      html = `<div class="empty-st">${alumnos.length ? "<b>Nadie en esta lista</b>Prueba con otro turno, filtro o búsqueda." : "<b>Aún no hay alumnos</b>Toca «+ Nuevo alumno» para registrar el primero."}</div>`;
     } else if (grupoSel === "todos") {
-      const orden2 = [...GRUPOS, "Sin grupo"];
+      const orden2 = [...TURNOS, "Sin turno"];
       html = orden2
-        .map((g) => {
-          const xs = lista.filter((a) => grupoDe(a) === g);
+        .map((g, idx) => {
+          const xs = lista.filter((a) => turnoDe(a) === g);
           if (!xs.length) return "";
           const hz = D.clases.horarios.find((h) => h.grupo === g);
-          return `<section class="gsec"><h3 class="gsec-h"><span>${ICO_G[g] || "🥋"} ${esc(g)}</span><small>${hz ? esc(hz.edad + " · " + hz.hora) : ""}</small><b>${xs.length}</b></h3>${CABECERA}${xs.map(filaAlumno).join("")}</section>`;
+          return `<section class="gsec"><h3 class="gsec-h"><span>${g === "Sin turno" ? "❔" : iconoTurno(g, idx)} ${esc(g)}</span><small>${hz ? esc(hz.hora + " · " + hz.edad) : ""}</small><b>${xs.length}</b></h3>${CABECERA}${xs.map(filaAlumno).join("")}</section>`;
         })
         .join("");
     } else {
@@ -365,7 +467,45 @@
     $("#lista").innerHTML = html;
   }
 
-  // ---------- Eventos Alumnos ----------
+  // ---------- Eventos Alumnos y Resumen Mensual ----------
+  function moverMesResumen(delta) {
+    const [y, m] = mesResumen.split("-").map(Number);
+    const d = new Date(y, (m || 1) - 1 + delta, 1);
+    mesResumen = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+    renderResumenMensual();
+  }
+  $("#resMesPrev").onclick = () => moverMesResumen(-1);
+  $("#resMesNext").onclick = () => moverMesResumen(1);
+  $("#resMes").addEventListener("change", (e) => {
+    if (e.target.value) {
+      mesResumen = e.target.value;
+      renderResumenMensual();
+    }
+  });
+  $("#resTabla").addEventListener("click", (e) => {
+    const tr = e.target.closest("tr[data-res-turno]");
+    if (!tr) return;
+    const t = tr.dataset.resTurno;
+    grupoSel = grupoSel === t ? "todos" : t;
+    renderAlumnos();
+  });
+  $("#resExportCsv").onclick = () => {
+    const { filas, total } = calcularResumenMensual(mesResumen);
+    const cab = ["Turno", "Horario", "Alumnos activos", "Nuevos en el mes", "Pagaron en el mes", "Por vencer / Vencidos", `Cobrado ${mesResumen} (S/)`, "Esperado mensual (S/)"];
+    const q = (v) => {
+      let s = String(v ?? "");
+      if (/^[=+\-@]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const lineas = [
+      cab.map(q).join(";"),
+      ...filas.map((f) => [f.turno, f.hora, f.activos, f.inscritosMes, f.pagaronMes, f.pendientes, f.cobradoMes, f.esperadoMes].map(q).join(";")),
+      ["TOTAL DEL MES", "", total.activos, total.inscritosMes, total.pagaronMes, total.pendientes, total.cobradoMes, total.esperadoMes].map(q).join(";")
+    ];
+    descargar(`resumen-turnos-${mesResumen}.csv`, "\uFEFF" + lineas.join("\r\n"), "text/csv;charset=utf-8");
+    toast(`📊 Resumen de ${nombreMesBonito(mesResumen)} descargado`);
+  };
+
   $("#q").addEventListener("input", renderAlumnos);
   $("#secAlumnos").addEventListener("click", (e) => {
     const g = e.target.closest("[data-g]");
@@ -431,7 +571,7 @@
     editando = a || null;
     venceTocado = !!a;
     $("#fTitulo").textContent = a ? "Editar alumno" : "Nuevo alumno";
-    const GRUPOS = gruposActuales();
+    const TURNOS = turnosActuales();
     const v = a || {
       nombre: "",
       apoderado: "",
@@ -450,9 +590,9 @@
     );
     fA.elements.activo.checked = v.activo !== false;
     if (a) {
-      const g = grupoDe(a);
-      fA.elements.grupo.value = GRUPOS.includes(g) ? g : "";
-    } else if (grupoSel !== "todos" && GRUPOS.includes(grupoSel)) {
+      const g = turnoDe(a);
+      fA.elements.grupo.value = TURNOS.includes(g) ? g : "";
+    } else if (grupoSel !== "todos" && TURNOS.includes(grupoSel)) {
       fA.elements.grupo.value = grupoSel;
     }
     const pg = (a && a.pagos) || [];
@@ -531,7 +671,7 @@
   };
 
   $("#btnCsv").onclick = () => {
-    const cab = ["Nombre", "Apoderado", "WhatsApp", "Edad", "Grupo", "Cinturón", "Inscripción", "Vence", "Estado", "Mensualidad", "Último pago", "Notas"];
+    const cab = ["Nombre", "Apoderado", "WhatsApp", "Edad", "Turno", "Cinturón", "Inscripción", "Vence", "Estado", "Mensualidad", "Último pago", "Notas"];
     const q = (v) => {
       let s = String(v ?? "");
       if (/^[=+\-@]/.test(s)) s = "'" + s;
@@ -539,7 +679,7 @@
     };
     const filas = alumnos.map((a) => {
       const up = (a.pagos || []).at(-1);
-      return [a.nombre, a.apoderado, a.whatsapp, a.edad, a.grupo, a.cinturon, a.inicio && fcorta(a.inicio), fcorta(a.vence), ETQ[estadoAlumno(a)], a.monto, up ? fcorta(up.fecha) : "", a.notas]
+      return [a.nombre, a.apoderado, a.whatsapp, a.edad, turnoDe(a), a.cinturon, a.inicio && fcorta(a.inicio), fcorta(a.vence), ETQ[estadoAlumno(a)], a.monto, up ? fcorta(up.fecha) : "", a.notas]
         .map(q)
         .join(";");
     });
@@ -834,6 +974,30 @@
   }
   $("#btnLogout").onclick = cerrarSesionTotal;
   $("#webLogoutBtn").onclick = cerrarSesionTotal;
+  const applyClubBtn = $("#webApplyClubBtn");
+  if (applyClubBtn) {
+    applyClubBtn.onclick = async () => {
+      if (
+        !confirm(
+          "¿Aplicar en tu página publicada los datos oficiales del Club Hayashi Tarma (nombre, 5 turnos, Terminal Terrestre Av. Vienrich N° 647, Jr. Huancavelica 192 y WhatsApp/Yape 993 302 113)?\n\nSe conservarán tus fotos, logo y productos de tienda, y se guardará un respaldo automático previo."
+        )
+      )
+        return;
+      applyClubBtn.disabled = true;
+      try {
+        const resp = await fetch("/api/contenido/plantilla", { method: "POST", credentials: "same-origin" });
+        const res = await resp.json().catch(() => ({}));
+        if (!resp.ok || !res.ok) throw new Error(res.error || "No se pudo aplicar.");
+        ses.actualizadoEn = res.actualizadoEn;
+        await cargarDatosClubYAlumnos();
+        toast("✓ Datos oficiales del Club Hayashi Tarma aplicados en vivo");
+      } catch (ex) {
+        toast("⚠️ " + ex.message);
+      } finally {
+        applyClubBtn.disabled = false;
+      }
+    };
+  }
   const eyeBtn = $("#authEye");
   if (eyeBtn) {
     eyeBtn.onclick = () => {

@@ -554,6 +554,47 @@ export default {
           return jsonResp({ ok: true, lugares });
         }
 
+        // 15) POST /api/contenido/plantilla (aplica los datos oficiales del Club Hayashi Tarma y los 5 turnos preservando fotos y productos)
+        if (pathname === "/api/contenido/plantilla" && request.method === "POST") {
+          if (!env.DB) return jsonResp({ ok: false, error: "D1 no conectado." }, 503);
+          const actual = await leerContenidoActual(env);
+          const base = structuredClone(DATOS_POR_DEFECTO);
+          const combinado = {
+            ...actual.datos,
+            club: {
+              ...base.club,
+              logoTexto: actual.datos.club?.logoTexto || base.club.logoTexto,
+              logoImg: actual.datos.club?.logoImg || "",
+              logoPublicId: actual.datos.club?.logoPublicId || ""
+            },
+            contacto: { ...base.contacto },
+            clases: {
+              ...base.clases,
+              portadaImg: actual.datos.clases?.portadaImg || "",
+              portadaPublicId: actual.datos.clases?.portadaPublicId || ""
+            },
+            ficha: { ...base.ficha }
+          };
+
+          const ahora = new Date().toISOString();
+          const previo = await env.DB.prepare("SELECT json, actualizado_en, actualizado_por FROM contenido WHERE id = 1").first();
+          const ops = [];
+          if (previo) {
+            ops.push(
+              env.DB.prepare(
+                "INSERT INTO contenido_historial (json, guardado_en, guardado_por, nota) VALUES (?, ?, ?, ?)"
+              ).bind(previo.json, previo.actualizado_en, previo.actualizado_por, "Antes de aplicar datos Club Hayashi")
+            );
+          }
+          ops.push(
+            env.DB.prepare(
+              "INSERT INTO contenido (id, json, actualizado_en, actualizado_por) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json, actualizado_en = excluded.actualizado_en, actualizado_por = excluded.actualizado_por"
+            ).bind(JSON.stringify(combinado), ahora, ses.usuario)
+          );
+          await env.DB.batch(ops);
+          return jsonResp({ ok: true, datos: combinado, actualizadoEn: ahora });
+        }
+
         return jsonResp({ ok: false, error: "Endpoint no encontrado." }, 404);
       } catch (err) {
         return jsonResp({ ok: false, error: err?.message || "Error interno en el servidor." }, 500);
