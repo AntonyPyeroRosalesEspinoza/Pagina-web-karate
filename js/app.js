@@ -1,6 +1,6 @@
-/* Página de inicio: matrícula, torneos, galería y contacto */
+/* Página de inicio: matrícula, ficha, torneos, galería y contacto */
 (function () {
-  const { D, $, esc, sol, wa, reveal, onRender, cargarDatosVivos } = KT;
+  const { D, $, esc, sol, wa, reveal, renderKanji, onRender, cargarDatosVivos } = KT;
   const MESES = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
   const COL = [["#3a2f12", "#0d0d0e"], ["#1c1c1f", "#0a0a0b"], ["#4a3a10", "#141210"], ["#2a2416", "#0b0b0c"]];
   const ICO = ["🥋", "🥇", "🏆", "🥊", "🧘", "🎌", "🔥", "🥈"];
@@ -19,36 +19,72 @@
     };
   }
 
+  function partirDosLineas(texto, defecto) {
+    const partes = String(texto || defecto).trim().split(/\s+/);
+    return partes.length > 1 ? `${esc(partes[0])}<br>${esc(partes.slice(1).join(" "))}` : esc(partes[0] || defecto);
+  }
+
   function renderInicio() {
     const C = D.clases;
     const T = D.tienda;
+    const TM = D.tema || {};
+    const F = D.ficha || {};
     const c = D.contacto;
     const { largo: diasLargo } = formatearDias(C.dias);
 
     document.title = `${D.club.nombre} – Matrícula y clases de karate`;
     $("#heroCiudad").textContent = D.club.ciudad;
     $("#heroLema").textContent = D.club.lema;
+
+    // Fondo opcional de la portada principal
+    const hero = $("#inicio");
+    if (hero) {
+      if (TM.heroBgImg) {
+        hero.style.backgroundImage = `linear-gradient(180deg,rgba(9,9,10,.62),rgba(9,9,10,.88)),url("${TM.heroBgImg.replace(/"/g, '\\"')}")`;
+        hero.classList.add("has-bg");
+      } else {
+        hero.style.backgroundImage = "";
+        hero.classList.remove("has-bg");
+      }
+    }
+
+    // Kanjis decorativos (texto o imagen)
+    renderKanji($("#kanjiMatricula"), TM.kanjiMatricula ?? "道場", TM.kanjiMatriculaImg);
+    renderKanji($("#kanjiTienda"), TM.kanjiTienda ?? "道具", TM.kanjiTiendaImg);
+
+    // Puerta Matrícula ("Entrena con nosotros" + imagen opcional)
+    const matArt = $("#doorMatriculaArt");
+    if (matArt) {
+      matArt.innerHTML = C.portadaImg
+        ? `<img class="door-art door-art-photo" src="${esc(C.portadaImg)}" alt="${esc(C.portadaTitulo || "Matrícula")}">`
+        : "";
+    }
+    if ($("#doorMatEtq")) $("#doorMatEtq").textContent = C.portadaEtiqueta || "Matrícula";
+    if ($("#doorMatTitulo")) $("#doorMatTitulo").innerHTML = partirDosLineas(C.portadaTitulo, "Entrena con nosotros");
+    if ($("#doorMatBtn")) $("#doorMatBtn").textContent = C.portadaBoton || "Matricúlate";
     $("#doorDias").textContent = diasLargo;
     $("#doorPrecio").textContent = sol(C.precio);
 
-    // puerta tienda (foto personalizada o dibujo de karategi)
+    // Puerta Tienda (foto personalizada o dibujo de karategi)
     const artWrap = $("#doorTiendaArt");
     if (artWrap) {
       artWrap.innerHTML = T.portadaImg
         ? `<img class="door-art door-art-photo" src="${esc(T.portadaImg)}" alt="${esc(T.portadaTitulo || "Tienda")}">`
         : SVG_GI;
     }
-    const dt = $("#doorTiendaTitulo");
-    if (dt) {
-      const partes = String(T.portadaTitulo || "Equípate para ganar").trim().split(/\s+/);
-      dt.innerHTML = partes.length > 1 ? `${esc(partes[0])}<br>${esc(partes.slice(1).join(" "))}` : esc(partes[0] || "Tienda");
-    }
-    const dd = $("#doorTiendaDesc");
-    if (dd) dd.textContent = T.portadaDesc || "";
+    if ($("#doorTiendaEtq")) $("#doorTiendaEtq").textContent = T.portadaEtiqueta || "Tienda";
+    if ($("#doorTiendaTitulo")) $("#doorTiendaTitulo").innerHTML = partirDosLineas(T.portadaTitulo, "Equípate para ganar");
+    if ($("#doorTiendaDesc")) $("#doorTiendaDesc").textContent = T.portadaDesc || "";
+    if ($("#doorTiendaBtn")) $("#doorTiendaBtn").textContent = T.portadaBoton || "Ver productos";
 
     // ---------- matrícula ----------
-    const titMat = $("#tituloMatricula");
-    if (titMat) titMat.textContent = C.tituloSeccion || "Una mensualidad, todo incluido";
+    if ($("#subMatricula")) $("#subMatricula").textContent = C.subtituloSeccion || "Matrícula";
+    if ($("#tituloMatricula")) $("#tituloMatricula").textContent = C.tituloSeccion || "Una mensualidad, todo incluido";
+    if ($("#etiquetaPlan")) $("#etiquetaPlan").textContent = C.etiquetaPlan || "Mensualidad";
+    if ($("#tituloHorarios")) $("#tituloHorarios").textContent = C.tituloHorarios || "Horarios por grupo";
+    if ($("#tituloPagos")) $("#tituloPagos").textContent = C.tituloPagos || "Formas de pago";
+    if ($("#payEfectivo")) $("#payEfectivo").textContent = `💵 ${C.pagoEfectivo || "Efectivo en el dojo"}`;
+
     $("#precioClase").textContent = C.precio;
     $("#dias").innerHTML = C.dias
       .map((d, i) => `<div class="day" data-day-i="${i}"><small>${esc(String(d).slice(0, 3))}</small>${esc(d)}</div>`)
@@ -64,7 +100,15 @@
       .join("");
     $("#notaClases").textContent = C.nota;
     $("#payYape").textContent = `📱 Yape / Plin: ${c.yape}`;
+
+    // ---------- ficha de matrícula ----------
+    if ($("#fichaTitulo")) $("#fichaTitulo").textContent = F.titulo || "Ficha de matrícula";
+    if ($("#fichaDesc")) $("#fichaDesc").textContent = F.descripcion || "";
     $("#fichaGrupo").innerHTML = C.horarios.map((h) => `<option>${esc(h.grupo)} (${esc(h.edad)})</option>`).join("");
+    const exps = Array.isArray(F.experiencias) && F.experiencias.length ? F.experiencias : ["Nunca he practicado", "Ya practiqué antes", "Tengo cinturón de color"];
+    if ($("#fichaExp")) $("#fichaExp").innerHTML = exps.map((x) => `<option>${esc(x)}</option>`).join("");
+    if ($("#fichaComentario")) $("#fichaComentario").placeholder = F.comentarioPlaceholder || "Alergias, lesiones, consultas…";
+    if ($("#fichaBtn")) $("#fichaBtn").textContent = F.botonTexto || "Enviar ficha por WhatsApp";
 
     // ---------- torneos ----------
     const hoy = new Date();
@@ -101,20 +145,23 @@
           .join("")
       : `<div class="empty">Aún no hay resultados.</div>`;
 
-    // ---------- galería ----------
+    // ---------- galería (div role=button para no anidar botones de edición) ----------
     const grid = $("#grid");
     grid.innerHTML = D.galeria
       .map((g, i) => {
         const col = COL[i % COL.length];
+        const ico = g.ico || ICO[i % ICO.length];
         return g.src
-          ? `<button class="ph rv" type="button" data-i="${i}"><img loading="lazy" src="${esc(g.src)}" alt="${esc(g.titulo)}"><span>${esc(g.titulo)}</span></button>`
-          : `<button class="ph fake rv" type="button" data-i="${i}" style="background:linear-gradient(135deg,${col[0]},${col[1]})">${ICO[i % ICO.length]}<span>${esc(g.titulo)}</span></button>`;
+          ? `<div class="ph rv" role="button" tabindex="0" data-i="${i}"><img loading="lazy" src="${esc(g.src)}" alt="${esc(g.titulo)}"><span>${esc(g.titulo)}</span></div>`
+          : `<div class="ph fake rv" role="button" tabindex="0" data-i="${i}" style="background:linear-gradient(135deg,${col[0]},${col[1]})">${esc(ico)}<span>${esc(g.titulo)}</span></div>`;
       })
       .join("");
 
     // ---------- contacto ----------
+    if ($("#contactoEyebrow")) $("#contactoEyebrow").textContent = c.eyebrow || "Hablemos";
+    if ($("#contactoTitulo")) $("#contactoTitulo").textContent = c.titulo || "Contacto";
     $("#info").innerHTML = `
-      <li>📍 <span>${esc(c.direccion)}</span></li>
+      <li>📍 <span>${esc(c.direccion)}${c.lugarMapa ? `<br><small style="color:var(--mut)">${esc(c.lugarMapa)}</small>` : ""}</span></li>
       <li>🕔 <span>${esc(diasLargo)}<br>${C.horarios.map((h) => esc(h.grupo + ": " + h.hora)).join("<br>")}</span></li>
       <li>📞 <a href="tel:${esc(String(c.telefono || "").replace(/\s/g, ""))}">${esc(c.telefono)}</a></li>
       <li>✉️ <a href="mailto:${esc(c.email)}">${esc(c.email)}</a></li>`;
@@ -139,7 +186,7 @@
     reveal();
   }
 
-  // Ficha de matrícula (event listener único)
+  // Ficha de matrícula
   $("#ficha").addEventListener("submit", (e) => {
     e.preventDefault();
     const C = D.clases;
@@ -164,21 +211,29 @@
     window.open(wa(msg), "_blank", "noopener");
   });
 
-  // Lightbox galería (desactivado al tocar botones de edición)
+  // Lightbox galería
   const grid = $("#grid"),
     lb = $("#lb"),
     body = $("#lbBody");
-  grid.addEventListener("click", (e) => {
-    if (e.target.closest(".ed-act, .ed-btn, .ed-bar-mini")) return;
-    const b = e.target.closest(".ph");
-    if (!b) return;
+  function abrirLightbox(b) {
     const g = D.galeria[b.dataset.i];
     if (!g) return;
     body.innerHTML = g.src
       ? `<img src="${esc(g.src)}" alt="${esc(g.titulo)}">`
-      : `<div class="big" style="${b.getAttribute("style")}">${ICO[b.dataset.i % ICO.length]}</div>`;
+      : `<div class="big" style="${b.getAttribute("style")}">${esc(g.ico || ICO[b.dataset.i % ICO.length])}</div>`;
     $("#lbCap").textContent = g.titulo;
     lb.hidden = false;
+  }
+  grid.addEventListener("click", (e) => {
+    if (e.target.closest(".ed-act, .ed-btn, .ed-bar-mini, .ed-inj")) return;
+    const b = e.target.closest(".ph");
+    if (b) abrirLightbox(b);
+  });
+  grid.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("ph")) {
+      e.preventDefault();
+      abrirLightbox(e.target);
+    }
   });
   const close = () => (lb.hidden = true);
   $("#lbClose").onclick = close;

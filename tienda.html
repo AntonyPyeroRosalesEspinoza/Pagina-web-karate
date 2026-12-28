@@ -18,7 +18,9 @@
 <body data-page="tienda">
 
 <header class="nav">
-  <a class="brand" href="index.html"><span class="logo">空</span><span class="club-name">Karate Tarma</span></a>
+  <div class="brand-wrap" id="brandWrap">
+    <a class="brand" href="index.html"><span class="logo">空</span><span class="club-name">Karate Tarma</span></a>
+  </div>
   <button class="burger" id="burger" aria-label="Abrir menú" aria-expanded="false"><span></span><span></span><span></span></button>
   <nav id="menu">
     <a href="index.html">Inicio</a>
@@ -31,9 +33,9 @@
 
 <main>
   <section class="shop-hero" id="shopHero">
-    <span class="door-k" aria-hidden="true">道具</span>
-    <div class="wrap">
-      <p class="eyebrow">Tienda oficial</p>
+    <span class="door-k" id="kanjiTiendaHero" aria-hidden="true">道具</span>
+    <div class="wrap" id="shopHeroWrap">
+      <p class="eyebrow" id="shopEyebrow">Tienda oficial</p>
       <h1 id="shopTitulo">Equípate<br><span class="gold">para ganar</span></h1>
       <p id="shopDesc">Karateguis del 000 al 6, guantines, cinturones de grado y protectores. Elige talla y color, arma tu pedido y envíalo por WhatsApp.</p>
       <div class="cta">

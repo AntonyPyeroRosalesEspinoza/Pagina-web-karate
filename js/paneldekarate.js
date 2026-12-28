@@ -157,6 +157,16 @@
     } catch {}
 
     $("#clubName").textContent = D.club.nombre;
+    const pnLogo = document.querySelector(".pn-nav .logo");
+    if (pnLogo) {
+      if (D.club.logoImg) {
+        pnLogo.innerHTML = `<img class="logo-img" src="${esc(D.club.logoImg)}" alt="">`;
+        pnLogo.classList.add("has-img");
+      } else {
+        pnLogo.textContent = D.club.logoTexto || "空";
+        pnLogo.classList.remove("has-img");
+      }
+    }
     $("#selGrupo").innerHTML = `<option value="">—</option>` + D.clases.horarios.map((h) => `<option>${esc(h.grupo)}</option>`).join("");
 
     // 2. Alumnos y configuración de avisos desde D1

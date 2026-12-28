@@ -1,6 +1,6 @@
 /* Funciones compartidas por index.html y tienda.html
-   Conecta la UI con los datos vivos de /api/contenido (Cloudflare D1)
-   manteniendo js/datos.js como respaldo instantáneo. */
+   Conecta la UI con los datos vivos de /api/contenido (Cloudflare D1),
+   aplica tema (colores, fondos, kanjis, logo y favicon) y comprime imágenes. */
 window.KT = (function () {
   const D = DATOS;
   const $ = (s) => document.querySelector(s);
@@ -32,10 +32,101 @@ window.KT = (function () {
     toast.t = setTimeout(() => t.classList.remove("show"), 2400);
   };
 
+  function ajustarColor(hex, delta) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+    if (!m) return hex || "#d4af37";
+    const num = parseInt(m[1], 16);
+    const clamp = (v) => Math.max(0, Math.min(255, v));
+    const r = clamp((num >> 16) + delta);
+    const g = clamp(((num >> 8) & 0xff) + delta);
+    const b = clamp((num & 0xff) + delta);
+    return "#" + [r, g, b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  }
+
+  function aplicarTema() {
+    const t = D.tema || {};
+    const root = document.documentElement.style;
+    const bg = t.colorFondo || "#09090a";
+    const bg2 = t.colorSecundario || "#111113";
+    const acento = t.colorAcento || "#d4af37";
+    const claro = ajustarColor(acento, 34);
+    const oscuro = ajustarColor(acento, -42);
+
+    root.setProperty("--bg", bg);
+    root.setProperty("--bg2", bg2);
+    root.setProperty("--gold", acento);
+    root.setProperty("--gold2", claro);
+    root.setProperty("--gold3", oscuro);
+    root.setProperty("--grad", `linear-gradient(135deg,${claro} 0%,${acento} 45%,${oscuro} 100%)`);
+
+    // Imagen de fondo global opcional
+    let capa = $("#globalBgLayer");
+    if (t.fondoGlobalImg) {
+      if (!capa) {
+        capa = document.createElement("div");
+        capa.id = "globalBgLayer";
+        capa.className = "global-bg-layer";
+        capa.setAttribute("aria-hidden", "true");
+        document.body.prepend(capa);
+      }
+      const op = Math.max(0.05, Math.min(0.65, Number(t.fondoOpacidad) || 0.2));
+      capa.style.backgroundImage = `url("${t.fondoGlobalImg.replace(/"/g, '\\"')}")`;
+      capa.style.opacity = String(op);
+      document.body.classList.add("has-global-bg");
+    } else {
+      if (capa) capa.remove();
+      document.body.classList.remove("has-global-bg");
+    }
+  }
+
+  function actualizarFavicon() {
+    let link = document.querySelector('link[rel="icon"]');
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "icon";
+      document.head.appendChild(link);
+    }
+    if (D.club.logoImg) {
+      link.href = D.club.logoImg;
+      return;
+    }
+    const txt = String(D.club.logoTexto || "空").slice(0, 3);
+    const col = (D.tema && D.tema.colorAcento) || "#d4af37";
+    const fs = txt.length > 1 ? 42 : 60;
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='${col}'/><text x='50' y='68' font-size='${fs}' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='#111'>${txt.replace(/[<>&'"]/g, "")}</text></svg>`;
+    link.href = "data:image/svg+xml," + encodeURIComponent(svg);
+  }
+
+  function renderKanji(el, texto, imgUrl) {
+    if (!el) return;
+    if (imgUrl) {
+      el.innerHTML = `<img class="door-k-img" src="${esc(imgUrl)}" alt="">`;
+      el.classList.add("has-img");
+    } else {
+      el.textContent = texto || "";
+      el.classList.remove("has-img");
+    }
+  }
+
   function refrescarComun() {
+    aplicarTema();
+    actualizarFavicon();
     document.querySelectorAll(".club-name").forEach((e) => (e.textContent = D.club.nombre));
+    document.querySelectorAll(".nav .logo").forEach((el) => {
+      if (D.club.logoImg) {
+        el.innerHTML = `<img class="logo-img" src="${esc(D.club.logoImg)}" alt="${esc(D.club.nombre)}">`;
+        el.classList.add("has-img");
+      } else {
+        el.textContent = D.club.logoTexto || "空";
+        el.classList.remove("has-img");
+      }
+    });
     const foot = $("#foot");
-    if (foot) foot.textContent = `© ${new Date().getFullYear()} ${D.club.nombre} · ${D.club.ciudad}`;
+    if (foot) {
+      foot.textContent = D.club.piePagina
+        ? D.club.piePagina
+        : `© ${new Date().getFullYear()} ${D.club.nombre} · ${D.club.ciudad}`;
+    }
     const wf = $("#waFloat");
     if (wf) wf.href = wa("Hola, quiero información sobre la academia de karate.");
   }
@@ -43,6 +134,7 @@ window.KT = (function () {
   function aplicarDatos(nuevo) {
     if (!nuevo || typeof nuevo !== "object") return D;
     if (nuevo.club) D.club = { ...D.club, ...nuevo.club };
+    if (nuevo.tema) D.tema = { ...(D.tema || {}), ...nuevo.tema };
     if (nuevo.contacto) {
       D.contacto = {
         ...D.contacto,
@@ -57,6 +149,15 @@ window.KT = (function () {
         dias: Array.isArray(nuevo.clases.dias) ? nuevo.clases.dias : D.clases.dias,
         horarios: Array.isArray(nuevo.clases.horarios) ? nuevo.clases.horarios : D.clases.horarios,
         incluye: Array.isArray(nuevo.clases.incluye) ? nuevo.clases.incluye : D.clases.incluye
+      };
+    }
+    if (nuevo.ficha) {
+      D.ficha = {
+        ...(D.ficha || {}),
+        ...nuevo.ficha,
+        experiencias: Array.isArray(nuevo.ficha.experiencias)
+          ? nuevo.ficha.experiencias
+          : (D.ficha && D.ficha.experiencias) || []
       };
     }
     if (nuevo.tienda) {
@@ -94,9 +195,9 @@ window.KT = (function () {
     });
   }
 
-  // animación al aparecer
+  // animación al aparecer (en Modo Edición muestra todo al instante sin parpadeo)
   function reveal() {
-    if (!("IntersectionObserver" in window)) {
+    if (document.body.classList.contains("ed-on") || !("IntersectionObserver" in window)) {
       document.querySelectorAll(".rv").forEach((el) => el.classList.add("in"));
       return;
     }
@@ -113,7 +214,6 @@ window.KT = (function () {
     document.querySelectorAll(".rv:not(.in)").forEach((el) => io.observe(el));
   }
 
-  // Hooks de re-renderizado para que el editor actualice la UI al instante
   const renderers = [];
   const afterRenderers = [];
   function onRender(fn) {
@@ -141,7 +241,6 @@ window.KT = (function () {
     reveal();
   }
 
-  // Carga los datos guardados en Cloudflare D1 (si el Worker está activo)
   let cargaPromesa = null;
   function cargarDatosVivos() {
     if (!cargaPromesa) {
@@ -159,8 +258,7 @@ window.KT = (function () {
     return cargaPromesa;
   }
 
-  /** Comprime y redimensiona cualquier foto en el navegador a WebP antes de subirla.
-      Protege contra fotos pesadas de celular (ej. 8 MB -> ~180 KB). */
+  /** Comprime y redimensiona cualquier foto en el navegador a WebP antes de subirla. */
   async function comprimirImagen(file, maxLado = 1500) {
     if (!file || !file.type.startsWith("image/")) {
       throw new Error("Selecciona un archivo de imagen válido.");
@@ -199,8 +297,7 @@ window.KT = (function () {
     const ctx = canvas.getContext("2d");
     ctx.drawImage(img, 0, 0, w, h);
 
-    const aBlob = (tipo, calidad) =>
-      new Promise((res) => canvas.toBlob((b) => res(b), tipo, calidad));
+    const aBlob = (tipo, calidad) => new Promise((res) => canvas.toBlob((b) => res(b), tipo, calidad));
 
     let blob = await aBlob("image/webp", 0.82);
     if (!blob || blob.type !== "image/webp") {
@@ -240,6 +337,7 @@ window.KT = (function () {
     store,
     toast,
     reveal,
+    renderKanji,
     refrescarComun,
     aplicarDatos,
     onRender,

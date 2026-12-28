@@ -6,15 +6,41 @@ export const DATOS_POR_DEFECTO = {
   club: {
     nombre: "Karate Dojo Tarma",
     lema: "Disciplina, respeto y espíritu de superación",
-    ciudad: "Tarma, Junín – Perú"
+    ciudad: "Tarma, Junín – Perú",
+    logoTexto: "空",
+    logoImg: "",
+    logoPublicId: "",
+    piePagina: ""
+  },
+
+  tema: {
+    colorFondo: "#09090a",
+    colorSecundario: "#111113",
+    colorAcento: "#d4af37",
+    fondoGlobalImg: "",
+    fondoGlobalPublicId: "",
+    fondoOpacidad: 0.2,
+    heroBgImg: "",
+    heroBgPublicId: "",
+    shopBgImg: "",
+    shopBgPublicId: "",
+    kanjiMatricula: "道場",
+    kanjiMatriculaImg: "",
+    kanjiMatriculaPublicId: "",
+    kanjiTienda: "道具",
+    kanjiTiendaImg: "",
+    kanjiTiendaPublicId: ""
   },
 
   contacto: {
+    eyebrow: "Hablemos",
+    titulo: "Contacto",
     whatsapp: "51900000000",
     telefono: "+51 900 000 000",
     yape: "900 000 000",
     email: "contacto@karatetarma.pe",
     direccion: "Jr. Lima 123, Tarma (referencia del local)",
+    lugarMapa: "Tarma, Junín",
     facebook: "https://facebook.com/",
     instagram: "https://instagram.com/",
     tiktok: "https://tiktok.com/",
@@ -22,7 +48,17 @@ export const DATOS_POR_DEFECTO = {
   },
 
   clases: {
+    portadaEtiqueta: "Matrícula",
+    portadaTitulo: "Entrena con nosotros",
+    portadaBoton: "Matricúlate",
+    portadaImg: "",
+    portadaPublicId: "",
+    subtituloSeccion: "Matrícula",
     tituloSeccion: "Una mensualidad, todo incluido",
+    etiquetaPlan: "Mensualidad",
+    tituloHorarios: "Horarios por grupo",
+    tituloPagos: "Formas de pago",
+    pagoEfectivo: "Efectivo en el dojo",
     precio: 80,
     matricula: 0,
     dias: ["Lunes", "Miércoles", "Viernes"],
@@ -41,9 +77,21 @@ export const DATOS_POR_DEFECTO = {
     nota: "El pago es mensual y se renueva cada mes desde tu fecha de inscripción."
   },
 
+  ficha: {
+    titulo: "Ficha de matrícula",
+    descripcion: "Completa los datos y envíalos por WhatsApp. Te confirmamos el grupo y la fecha de inicio.",
+    experiencias: ["Nunca he practicado", "Ya practiqué antes", "Tengo cinturón de color"],
+    comentarioPlaceholder: "Alergias, lesiones, consultas…",
+    botonTexto: "Enviar ficha por WhatsApp"
+  },
+
   tienda: {
+    heroEyebrow: "Tienda oficial",
+    portadaEtiqueta: "Tienda",
     portadaTitulo: "Equípate para ganar",
     portadaDesc: "Karateguis del 000 al 6 · guantines · cinturones · protectores",
+    heroSubtitulo: "Karateguis del 000 al 6, guantines, cinturones de grado y protectores. Elige talla y color, arma tu pedido y envíalo por WhatsApp.",
+    portadaBoton: "Ver productos",
     portadaImg: "",
     portadaPublicId: "",
     nota: "Precios referenciales. Confirma stock y talla por WhatsApp antes de pagar.",
@@ -142,14 +190,14 @@ export const DATOS_POR_DEFECTO = {
   ],
 
   galeria: [
-    { src: "", publicId: "", titulo: "Entrenamiento en el dojo" },
-    { src: "", publicId: "", titulo: "Examen de cinturón" },
-    { src: "", publicId: "", titulo: "Torneo – podio" },
-    { src: "", publicId: "", titulo: "Clase de niños" },
-    { src: "", publicId: "", titulo: "Kata en equipo" },
-    { src: "", publicId: "", titulo: "Kumite" },
-    { src: "", publicId: "", titulo: "Campamento" },
-    { src: "", publicId: "", titulo: "Entrega de medallas" }
+    { src: "", publicId: "", ico: "🥋", titulo: "Entrenamiento en el dojo" },
+    { src: "", publicId: "", ico: "🥇", titulo: "Examen de cinturón" },
+    { src: "", publicId: "", ico: "🏆", titulo: "Torneo – podio" },
+    { src: "", publicId: "", ico: "🥊", titulo: "Clase de niños" },
+    { src: "", publicId: "", ico: "🧘", titulo: "Kata en equipo" },
+    { src: "", publicId: "", ico: "🎌", titulo: "Kumite" },
+    { src: "", publicId: "", ico: "🔥", titulo: "Campamento" },
+    { src: "", publicId: "", ico: "🥈", titulo: "Entrega de medallas" }
   ]
 };
 
@@ -160,6 +208,7 @@ export function fusionarConDefecto(guardado) {
 
   return {
     club: { ...base.club, ...(guardado.club || {}) },
+    tema: { ...base.tema, ...(guardado.tema || {}) },
     contacto: {
       ...base.contacto,
       ...(guardado.contacto || {}),
@@ -171,6 +220,11 @@ export function fusionarConDefecto(guardado) {
       dias: Array.isArray(guardado.clases?.dias) ? guardado.clases.dias : base.clases.dias,
       horarios: Array.isArray(guardado.clases?.horarios) ? guardado.clases.horarios : base.clases.horarios,
       incluye: Array.isArray(guardado.clases?.incluye) ? guardado.clases.incluye : base.clases.incluye
+    },
+    ficha: {
+      ...base.ficha,
+      ...(guardado.ficha || {}),
+      experiencias: Array.isArray(guardado.ficha?.experiencias) ? guardado.ficha.experiencias : base.ficha.experiencias
     },
     tienda: {
       ...base.tienda,

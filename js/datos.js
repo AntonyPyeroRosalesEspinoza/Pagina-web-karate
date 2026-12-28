@@ -3,21 +3,46 @@
    En Cloudflare, los cambios hechos desde el Editor Privado se
    guardan en la base de datos D1 (/datos) y sobreescriben esto
    automáticamente al cargar la página.
-   ⚠ El repositorio es PÚBLICO: no pongas aquí datos de alumnos.
    ========================================================= */
 const DATOS = {
   club: {
     nombre: "Karate Dojo Tarma",
     lema: "Disciplina, respeto y espíritu de superación",
-    ciudad: "Tarma, Junín – Perú"
+    ciudad: "Tarma, Junín – Perú",
+    logoTexto: "空",
+    logoImg: "",
+    logoPublicId: "",
+    piePagina: ""
+  },
+
+  tema: {
+    colorFondo: "#09090a",
+    colorSecundario: "#111113",
+    colorAcento: "#d4af37",
+    fondoGlobalImg: "",
+    fondoGlobalPublicId: "",
+    fondoOpacidad: 0.2,
+    heroBgImg: "",
+    heroBgPublicId: "",
+    shopBgImg: "",
+    shopBgPublicId: "",
+    kanjiMatricula: "道場",
+    kanjiMatriculaImg: "",
+    kanjiMatriculaPublicId: "",
+    kanjiTienda: "道具",
+    kanjiTiendaImg: "",
+    kanjiTiendaPublicId: ""
   },
 
   contacto: {
+    eyebrow: "Hablemos",
+    titulo: "Contacto",
     whatsapp: "51900000000",
     telefono: "+51 900 000 000",
     yape: "900 000 000",
     email: "contacto@karatetarma.pe",
     direccion: "Jr. Lima 123, Tarma (referencia del local)",
+    lugarMapa: "Tarma, Junín",
     facebook: "https://facebook.com/",
     instagram: "https://instagram.com/",
     tiktok: "https://tiktok.com/",
@@ -26,7 +51,17 @@ const DATOS = {
 
   /* ---------- CLASES ---------- */
   clases: {
+    portadaEtiqueta: "Matrícula",
+    portadaTitulo: "Entrena con nosotros",
+    portadaBoton: "Matricúlate",
+    portadaImg: "",
+    portadaPublicId: "",
+    subtituloSeccion: "Matrícula",
     tituloSeccion: "Una mensualidad, todo incluido",
+    etiquetaPlan: "Mensualidad",
+    tituloHorarios: "Horarios por grupo",
+    tituloPagos: "Formas de pago",
+    pagoEfectivo: "Efectivo en el dojo",
     precio: 80,
     matricula: 0,
     dias: ["Lunes", "Miércoles", "Viernes"],
@@ -45,10 +80,23 @@ const DATOS = {
     nota: "El pago es mensual y se renueva cada mes desde tu fecha de inscripción."
   },
 
+  /* ---------- FICHA DE MATRÍCULA ---------- */
+  ficha: {
+    titulo: "Ficha de matrícula",
+    descripcion: "Completa los datos y envíalos por WhatsApp. Te confirmamos el grupo y la fecha de inicio.",
+    experiencias: ["Nunca he practicado", "Ya practiqué antes", "Tengo cinturón de color"],
+    comentarioPlaceholder: "Alergias, lesiones, consultas…",
+    botonTexto: "Enviar ficha por WhatsApp"
+  },
+
   /* ---------- TIENDA ---------- */
   tienda: {
+    heroEyebrow: "Tienda oficial",
+    portadaEtiqueta: "Tienda",
     portadaTitulo: "Equípate para ganar",
     portadaDesc: "Karateguis del 000 al 6 · guantines · cinturones · protectores",
+    heroSubtitulo: "Karateguis del 000 al 6, guantines, cinturones de grado y protectores. Elige talla y color, arma tu pedido y envíalo por WhatsApp.",
+    portadaBoton: "Ver productos",
     portadaImg: "",
     portadaPublicId: "",
     nota: "Precios referenciales. Confirma stock y talla por WhatsApp antes de pagar.",
@@ -112,13 +160,13 @@ const DATOS = {
 
   /* ---------- GALERÍA ---------- */
   galeria: [
-    { src: "", publicId: "", titulo: "Entrenamiento en el dojo" },
-    { src: "", publicId: "", titulo: "Examen de cinturón" },
-    { src: "", publicId: "", titulo: "Torneo – podio" },
-    { src: "", publicId: "", titulo: "Clase de niños" },
-    { src: "", publicId: "", titulo: "Kata en equipo" },
-    { src: "", publicId: "", titulo: "Kumite" },
-    { src: "", publicId: "", titulo: "Campamento" },
-    { src: "", publicId: "", titulo: "Entrega de medallas" }
+    { src: "", publicId: "", ico: "🥋", titulo: "Entrenamiento en el dojo" },
+    { src: "", publicId: "", ico: "🥇", titulo: "Examen de cinturón" },
+    { src: "", publicId: "", ico: "🏆", titulo: "Torneo – podio" },
+    { src: "", publicId: "", ico: "🥊", titulo: "Clase de niños" },
+    { src: "", publicId: "", ico: "🧘", titulo: "Kata en equipo" },
+    { src: "", publicId: "", ico: "🎌", titulo: "Kumite" },
+    { src: "", publicId: "", ico: "🔥", titulo: "Campamento" },
+    { src: "", publicId: "", ico: "🥈", titulo: "Entrega de medallas" }
   ]
 };

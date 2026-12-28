@@ -533,6 +533,27 @@ export default {
           return jsonResp({ ok: true, total: lista ? lista.length : undefined, actualizadoEn: ahora });
         }
 
+        // 14) GET /api/buscar-lugar?q=... (protegido: busca ubicación para el mapa del dojo vía OpenStreetMap)
+        if (pathname === "/api/buscar-lugar" && request.method === "GET") {
+          const q = String(url.searchParams.get("q") || "").trim().slice(0, 120);
+          if (q.length < 3) return jsonResp({ ok: false, error: "Escribe al menos 3 letras del lugar." }, 400);
+          const apiUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=0&q=${encodeURIComponent(q)}`;
+          const r = await fetch(apiUrl, {
+            headers: {
+              "User-Agent": "KarateDojoTarmaWeb/1.0 (panel-ubicacion)",
+              "Accept-Language": "es"
+            }
+          });
+          if (!r.ok) return jsonResp({ ok: false, error: "No se pudo consultar el mapa." }, 502);
+          const lista = await r.json();
+          const lugares = (Array.isArray(lista) ? lista : []).map((x) => ({
+            nombre: String(x.display_name || ""),
+            lat: Number(x.lat),
+            lon: Number(x.lon)
+          }));
+          return jsonResp({ ok: true, lugares });
+        }
+
         return jsonResp({ ok: false, error: "Endpoint no encontrado." }, 404);
       } catch (err) {
         return jsonResp({ ok: false, error: err?.message || "Error interno en el servidor." }, 500);

@@ -105,8 +105,23 @@
 
   function renderTienda() {
     const T = D.tienda;
+    const TM = D.tema || {};
     const P = T.productos || [];
     document.title = `Tienda – ${D.club.nombre}`;
+
+    // Fondo y kanji de portada de Tienda Oficial
+    const hero = $("#shopHero");
+    if (hero) {
+      if (TM.shopBgImg) {
+        hero.style.backgroundImage = `linear-gradient(180deg,rgba(9,9,10,.65),rgba(9,9,10,.9)),url("${TM.shopBgImg.replace(/"/g, '\\"')}")`;
+        hero.classList.add("has-bg");
+      } else {
+        hero.style.backgroundImage = "";
+        hero.classList.remove("has-bg");
+      }
+    }
+    KT.renderKanji($("#kanjiTiendaHero"), TM.kanjiTienda ?? "道具", TM.kanjiTiendaImg);
+    if ($("#shopEyebrow")) $("#shopEyebrow").textContent = T.heroEyebrow || "Tienda oficial";
 
     const sh = $("#shopTitulo");
     if (sh && T.portadaTitulo) {
@@ -117,8 +132,10 @@
           : `<span class="gold">${esc(partes[0])}</span>`;
     }
     const sd = $("#shopDesc");
-    if (sd && T.portadaDesc) {
-      sd.textContent = `${T.portadaDesc}. Elige talla y color, arma tu pedido y envíalo por WhatsApp.`;
+    if (sd) {
+      sd.textContent =
+        T.heroSubtitulo ||
+        (T.portadaDesc ? `${T.portadaDesc}. Elige talla y color, arma tu pedido y envíalo por WhatsApp.` : "");
     }
 
     $("#filtros").innerHTML = Object.keys(CATS)
@@ -230,7 +247,7 @@
     const b = e.target.closest(".chip");
     if (!b) return;
     cat = b.dataset.c;
-    renderTienda();
+    KT.rerender();
   });
 
   $("#productos").addEventListener("click", (e) => {
